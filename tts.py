@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 import os
 import re
 import time
@@ -34,7 +35,7 @@ class UserError(ValueError):
 class Request(BaseModel):
     provider: Literal['gemini', 'vertex', 'cloud', 'classic'] = 'vertex'
     api: Literal['generate', 'interactions'] = 'generate'
-    model: str = 'gemini-3.1-flash-tts-preview'
+    model: str = 'gemini-3.8-flash-tts'
     mode: Literal['single', 'dialogue'] = 'single'
     text: str = Field(min_length=1, max_length=30000)
     style: str = Field(default='', max_length=3000)
@@ -152,7 +153,44 @@ def prompt(r: Request, text: str) -> str:
             + '。\n\nINPUT:\n'
             + (ensure_ssml(text) if classic_uses_ssml(r, text) else text)
         )
+    if modern_tts(r):
+        return json.dumps(modern_payload(r, text), ensure_ascii=False, indent=2)
     return directions(r) + '\n\nTRANSCRIPT:\n' + text
+
+
+def modern_tts(r: Request) -> bool:
+    return r.model in {'gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'}
+
+
+def modern_turns(r: Request, text: str) -> list[dict]:
+    # 3.8 reads text verbatim. Directions and speaker prefixes must never enter it.
+    style = '; '.join(value.strip() for value in (r.style, r.pace, r.accent, r.scene) if value.strip())
+    turns = dialogue_lines(r, text) if r.mode == 'dialogue' else [(None, text)]
+    return [{'text': line, 'speech_metadata': {
+        **({'style': style} if style else {}),
+        **({'speaker': speaker} if speaker else {}),
+    }} for speaker, line in turns]
+
+
+def modern_payload(r: Request, text: str) -> dict:
+    turns = modern_turns(r, text)
+    if r.provider == 'gemini' and r.api == 'interactions':
+        speech = ([{'voice': r.voice}] if r.mode == 'single' else {'speakers': [
+            {'speaker': r.speaker, 'voice': r.voice}, {'speaker': r.speaker2, 'voice': r.voice2}]})
+        # Language belongs to the audio config in Interactions, not speech metadata.
+        if r.language:
+            for voice in (speech if isinstance(speech, list) else speech['speakers']):
+                voice['language'] = r.language
+        return {
+            'model': r.model,
+            'input': [{'type': 'user_input', 'content': [
+                {'type': 'text', 'text': turn['text'], 'annotations': [
+                    {'type': 'speech_metadata', **turn['speech_metadata']}]} for turn in turns]}],
+            'generation_config': {'speech_config': speech},
+            'response_format': {'type': 'audio'}, 'stream': r.stream, 'store': False,
+        }
+    return {'model': r.model, 'contents': [{'role': 'user', 'parts': turns}],
+            'config': genai_config(r).model_dump(exclude_none=True)}
 
 
 def dialogue_lines(r: Request, text: str) -> list[tuple[str, str]]:
@@ -208,12 +246,12 @@ def plan(r: Request) -> dict:
     else:
         if r.voice not in VOICES or r.voice2 not in VOICES: raise UserError('请选择列表中的预置声音。')
         if r.mode == 'dialogue':
-            if 'lite' in r.model: raise UserError('Flash-Lite TTS 仅支持单人朗读。')
+            if r.model == 'gemini-2.5-flash-lite-preview-tts': raise UserError('2.5 Flash-Lite TTS 仅支持单人朗读。')
             if r.speaker == r.speaker2 or not all(re.fullmatch('[A-Za-z0-9]+', x) for x in (r.speaker, r.speaker2)):
                 raise UserError('两个角色名须不同，并仅使用英文字母和数字，如 Host / Guest。')
             turns = dialogue_lines(r, r.text)
             if {name for name, _ in turns} != {r.speaker, r.speaker2}: raise UserError('双人模式需要两位角色各有至少一句台词。')
-        if r.provider == 'gemini' and r.stream and '3.1' not in r.model:
+        if r.provider == 'gemini' and r.stream and not modern_tts(r) and '3.1' not in r.model:
             raise UserError('Gemini API 的 2.5 TTS 不支持流式；请改用 3.1 或关闭流式。')
         if r.structured and (r.provider != 'cloud' or r.mode != 'dialogue' or r.stream):
             raise UserError('结构化对话仅支持 Cloud TTS 双人非流式合成。')
@@ -231,6 +269,10 @@ def plan(r: Request) -> dict:
     warnings = ['每次生成都可能有变化；下载后请核对是否漏字、读错或提前结束。']
     if r.provider != 'classic':
         warnings.extend(gender_conflict_warnings(r))
+        if modern_tts(r):
+            warnings.append('3.8：正文按原文朗读；表演指令通过 speech_metadata 发送，双人按回合发送。行内发声标签用 <laugh> / <sigh>，持续语气写到表演框。')
+        elif r.provider == 'gemini':
+            warnings.append('旧 Gemini API TTS Preview 已弃用；官方最早停用日期为 2026-12-18。建议显式选择 3.8 GA 并使用 Interactions。此日期不套用于 Cloud TTS 模型。')
     else:
         warnings.append('这是传统 Cloud TTS，不是 Gemini-TTS。提示词不会被当成导演阐述；请用 SSML 或 speaking_rate。')
         if r.model == 'chirp3-hd':
@@ -268,6 +310,28 @@ def wav_bytes(pcm: bytes) -> bytes:
     return out.getvalue()
 
 
+def decode_audio(data: bytes, mime: str) -> bytes:
+    mime = mime.lower()
+    if mime.split(';')[0] in {'audio/wav', 'audio/x-wav', 'audio/wave'}:
+        try:
+            with wave.open(io.BytesIO(data), 'rb') as audio:
+                if (audio.getnchannels(), audio.getsampwidth(), audio.getframerate(), audio.getcomptype()) != (1, 2, RATE, 'NONE'):
+                    raise UserError('收到非单声道 24kHz PCM16 WAV，不能按当前格式播放。')
+                expected = audio.getnframes() * 2
+                pcm = audio.readframes(audio.getnframes())
+                if len(pcm) != expected:
+                    raise UserError('收到不完整的 WAV 音频。')
+                return pcm
+        except (wave.Error, EOFError) as error:
+            raise UserError('收到无效 WAV 音频。') from error
+    if not (mime.startswith('audio/l16') or mime.startswith('audio/pcm')):
+        raise UserError('收到未预期的音频编码：' + mime)
+    rate = re.search(r'rate=(\d+)', mime)
+    if rate and int(rate[1]) != RATE:
+        raise UserError('收到非 24kHz 音频，不能按当前格式播放。')
+    return data
+
+
 def extract_pcm(response) -> Iterator[bytes]:
     for candidate in getattr(response, 'candidates', None) or []:
         reason = str(getattr(candidate, 'finish_reason', '') or '')
@@ -276,12 +340,7 @@ def extract_pcm(response) -> Iterator[bytes]:
         for part in getattr(getattr(candidate, 'content', None), 'parts', None) or []:
             inline = getattr(part, 'inline_data', None)
             if inline and inline.data:
-                mime = (inline.mime_type or '').lower()
-                if not (mime.startswith('audio/l16') or mime.startswith('audio/pcm')):
-                    raise UserError('收到未预期的音频编码：' + (inline.mime_type or ''))
-                rate = re.search(r'rate=(\d+)', mime)
-                if rate and int(rate[1]) != RATE: raise UserError('收到非 24kHz 音频，不能按当前格式播放。')
-                yield inline.data
+                yield decode_audio(inline.data, inline.mime_type or '')
 
 
 def adc_available() -> bool:
@@ -304,20 +363,26 @@ def require_provider_auth(provider: str) -> None:
         raise UserError('未检测到 Application Default Credentials。请运行：gcloud auth application-default login，然后 gcloud auth application-default set-quota-project 你的项目ID，并重启服务。')
 
 
-def genai_client(provider: str):
+def genai_client(provider: str, *, modern: bool = False):
     from google import genai
     from google.genai import types
     options = types.HttpOptions(timeout=120000, retry_options=types.HttpRetryOptions(attempts=1))
     if provider == 'vertex':
         require_provider_auth('vertex')
-        return genai.Client(vertexai=True, project=os.getenv('GOOGLE_CLOUD_PROJECT'), location=os.getenv('GOOGLE_CLOUD_LOCATION', 'global'), http_options=options)
+        location = os.getenv('GOOGLE_CLOUD_LOCATION', 'global')
+        if modern and location not in {'global', 'us', 'eu'}:
+            raise UserError('3.8 TTS 仅支持 global / us / eu；请调整 GOOGLE_CLOUD_LOCATION。Cloud Run 部署区域与模型区域独立。')
+        return genai.Client(**({'enterprise': True} if modern else {'vertexai': True}), project=os.getenv('GOOGLE_CLOUD_PROJECT'), location=location, http_options=options)
     require_provider_auth('gemini')
+    if modern:
+        options.api_version = 'v1beta'
     return genai.Client(vertexai=False, api_key=os.getenv('GEMINI_API_KEY') or os.getenv('GOOGLE_API_KEY'), http_options=options)
 
 
 def genai_config(r: Request):
     from google.genai import types as t
-    def voice(name): return t.VoiceConfig(prebuilt_voice_config=t.PrebuiltVoiceConfig(voice_name=name))
+    def voice(name):
+        return t.VoiceConfig(voice=name) if modern_tts(r) else t.VoiceConfig(prebuilt_voice_config=t.PrebuiltVoiceConfig(voice_name=name))
     kwargs = {'language_code': r.language} if r.language else {}
     if r.mode == 'single': kwargs['voice_config'] = voice(r.voice)
     else:
@@ -328,26 +393,31 @@ def genai_config(r: Request):
 
 
 def generate_genai(r: Request, text: str) -> Iterator[bytes]:
-    with genai_client(r.provider) as client:
+    with genai_client(r.provider, modern=modern_tts(r)) as client:
         if r.api == 'interactions':
             voices = [{'voice': r.voice}]
             if r.mode == 'dialogue': voices = [{'speaker': r.speaker, 'voice': r.voice}, {'speaker': r.speaker2, 'voice': r.voice2}]
             if r.language:
                 for v in voices: v['language'] = r.language
-            result = client.interactions.create(model=r.model, input=prompt(r, text), response_format={'type': 'audio'}, generation_config={'speech_config': voices}, stream=r.stream, store=False)
+            payload = modern_payload(r, text) if modern_tts(r) else dict(model=r.model, input=prompt(r, text), response_format={'type': 'audio'}, generation_config={'speech_config': voices}, stream=r.stream, store=False)
+            result = client.interactions.create(**payload)
             if r.stream:
+                completed = False
                 try:
                     for event in result:
                         if event.event_type in ('error', 'interaction.failed'): raise UserError('Interactions 流式请求失败，请检查模型和输入。')
+                        if event.event_type == 'interaction.completed': completed = True
                         if event.event_type == 'step.delta' and getattr(event.delta, 'type', '') == 'audio':
-                            yield base64.b64decode(event.delta.data)
+                            yield decode_audio(base64.b64decode(event.delta.data), getattr(event.delta, 'mime_type', None) or 'audio/l16;rate=24000')
+                    if not completed:
+                        raise UserError('Interactions 连接提前结束，未收到完成事件；不会提供不完整下载。')
                 finally:
                     if hasattr(result, 'close'): result.close()
             else:
                 audio = result.output_audio
-                if audio: yield base64.b64decode(audio.data)
+                if audio: yield decode_audio(base64.b64decode(audio.data), getattr(audio, 'mime_type', None) or ('audio/wav' if modern_tts(r) else 'audio/l16;rate=24000'))
         else:
-            kwargs = dict(model=r.model, contents=prompt(r, text), config=genai_config(r))
+            kwargs = modern_payload(r, text) if modern_tts(r) else dict(model=r.model, contents=prompt(r, text), config=genai_config(r))
             if r.stream:
                 stream = client.models.generate_content_stream(**kwargs)
                 try:
@@ -382,7 +452,7 @@ def generate_classic(r: Request, text: str) -> Iterator[bytes]:
         if r.stream:
             config = t.StreamingSynthesizeConfig(
                 voice=voice,
-                streaming_audio_config=t.StreamingAudioConfig(audio_encoding=t.AudioEncoding.PCM, sample_rate_hertz=RATE),
+                streaming_audio_config=t.StreamingAudioConfig(audio_encoding=t.AudioEncoding.PCM, sample_rate_hertz=RATE, speaking_rate=rate),
             )
             requests = iter([
                 t.StreamingSynthesizeRequest(streaming_config=config),

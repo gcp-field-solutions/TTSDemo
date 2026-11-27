@@ -5,7 +5,7 @@
   "note": "语言代码按入口填写：Gemini 可用 ja，Cloud 需要 ja-JP。先预览请求再生成。",
   "config": {
     "mode": "single",
-    "model": "gemini-3.1-flash-tts-preview",
+    "model": "gemini-3.8-flash-tts",
     "voice": "Aoede",
     "voice2": "Puck",
     "text": "こんにちは。音声ラボへようこそ。今日は、言葉を声に変えてみましょう。慌てなくて大丈夫です。",

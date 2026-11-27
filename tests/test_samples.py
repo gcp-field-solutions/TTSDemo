@@ -21,7 +21,7 @@ def test_sample_assets_cover_scenes():
     assert {'入门对照', '声线怎么写', '应用场景', '情绪与对话', '多语言', '传统 Cloud TTS', '业务选型', '年龄怎么控', '功能怎么测'} <= groups
     mixed = next(item for item in samples if item['id'] == 'gemini-mixed')
     assert mixed['config']['language'] == ''
-    assert '3.1' in mixed['config']['model']
+    assert mixed['config']['model'] == 'gemini-3.8-flash-tts'
     assert '按原文语言' in mixed['config']['style']
     wavenet_mixed = next(item for item in samples if item['id'] == 'wavenet-mixed')
     assert wavenet_mixed['config']['ssml'] is True

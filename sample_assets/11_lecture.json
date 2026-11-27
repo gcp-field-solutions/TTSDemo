@@ -5,7 +5,7 @@
   "note": "讲解要让人跟上：慢、留停顿、像对着学生说话。Charon 的官方风格是知性。",
   "config": {
     "mode": "single",
-    "model": "gemini-3.1-flash-tts-preview",
+    "model": "gemini-3.8-flash-tts",
     "voice": "Charon",
     "voice2": "Kore",
     "text": "我们先记住一件事。TTS 的输入是已经写好的文字，输出是音频。它不会听你说话，也不会替你核对事实。所以，提示词写的是导演意见，台词写的才是它要读出口的字。",

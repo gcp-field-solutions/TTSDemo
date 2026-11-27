@@ -6,7 +6,7 @@
   "note": "Gemini 才是「一把音色自动念多语言」：选 Aoede，语言码留空，台词里直接写中日英，不必给每句加 <voice>。传统 Cloud 做不到这一档。若把入口改成 Cloud TTS · Gemini，Cloud 仍须填一个主 locale。",
   "config": {
     "mode": "single",
-    "model": "gemini-3.1-flash-tts-preview",
+    "model": "gemini-3.8-flash-tts",
     "voice": "Aoede",
     "voice2": "Puck",
     "text": "大家好，欢迎来到 TTS Lab。今日は音声ラボへようこそ。Please keep your ticket ready. 我们三点在 Tokyo Station 集合，東京駅の中央改札で待っています。",

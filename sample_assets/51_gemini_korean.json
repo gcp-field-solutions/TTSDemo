@@ -6,7 +6,7 @@
   "note": "Gemini 页语言码可留空，让模型识别韩语。传统页韩语请换 locale 再选该语言的声音。",
   "config": {
     "mode": "single",
-    "model": "gemini-3.1-flash-tts-preview",
+    "model": "gemini-3.8-flash-tts",
     "voice": "Aoede",
     "voice2": "Puck",
     "language": "",

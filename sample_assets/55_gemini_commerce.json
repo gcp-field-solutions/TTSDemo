@@ -6,7 +6,7 @@
   "note": "短视频口播要能量，但仍要咬字。价格和法律条款不要靠提示词赌读法。",
   "config": {
     "mode": "single",
-    "model": "gemini-3.1-flash-tts-preview",
+    "model": "gemini-3.8-flash-tts",
     "voice": "Laomedeia",
     "voice2": "Puck",
     "text": "今晚八点开售。新配色只有这一轮。喜欢的话先加购物车，库存见页面。不包邮的地区，结账前看运费。",

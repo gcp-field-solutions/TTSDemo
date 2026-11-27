@@ -5,7 +5,7 @@
   "note": "Kore 是女声。语气写成「成年女性播报」，和声音一致，声线才稳。",
   "config": {
     "mode": "single",
-    "model": "gemini-3.1-flash-tts-preview",
+    "model": "gemini-3.8-flash-tts",
     "voice": "Kore",
     "voice2": "Puck",
     "text": "请把这份通知宣读清楚：会议改到周五上午九点，不要迟到。请各位提前五分钟入场。",

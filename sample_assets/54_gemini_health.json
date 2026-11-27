@@ -6,7 +6,7 @@
   "note": "安抚、慢、清楚。号码和日期若必须读死，请改 WaveNet SSML，不要留在 Gemini 页。",
   "config": {
     "mode": "single",
-    "model": "gemini-3.1-flash-tts-preview",
+    "model": "gemini-3.8-flash-tts",
     "voice": "Achernar",
     "voice2": "Puck",
     "text": "您好。明天上午九点，请到门诊三楼内科复诊。请提前十五分钟取号，并带上最近的检查单。如果不能前来，请在今天晚上八点前取消预约。",

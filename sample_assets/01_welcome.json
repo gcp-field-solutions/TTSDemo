@@ -5,7 +5,7 @@
   "note": "先听这一条。下一步只换声音，或只改语气，不要同时改，才能听清差别。",
   "config": {
     "mode": "single",
-    "model": "gemini-3.1-flash-tts-preview",
+    "model": "gemini-3.8-flash-tts",
     "voice": "Kore",
     "voice2": "Puck",
     "text": "你好，欢迎来到声音实验室。把文字交给 Gemini，让你的想法被听见。",

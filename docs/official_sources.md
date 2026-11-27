@@ -1,111 +1,78 @@
 # Gemini TTS 官方参考资料索引
 
-核查日期：2026-09-10。检索范围：Google AI for Developers、Google Cloud Documentation、Google DeepMind、Google 官方 SDK 与 Cookbook 仓库。下面按功能去重；同一页面的语言版本、追踪参数及站点页脚不重复收录。
+模型、接口与生命周期核查：**2026-11-27**；传统声音表通过当前官方 HTML 独立刷新。只采用 Google 官方模型页、迁移指南与 SDK。页面之间存在差异时保留入口和日期，不根据搜索摘要宣布模型停用，不把一个入口的生命周期套到另一个入口。
 
-“全部”在这里指覆盖 Gemini TTS 使用所需的官方主干文档及相关参考入口，不宣称穷尽 Google 所有历史版本、博客、生成式 SDK 类型页或未来新增页面。论坛帖子即使位于 Google 域名，也不作为官方能力承诺。
+## 本次必须知道的变化
 
-## 先读这 5 个
-
-| 官方链接 | 能解决的问题 | 对应项目位置 |
+| 结论 | 官方依据 | 在 Demo 的行为 |
 | --- | --- | --- |
-| [Gemini API 语音生成总指南](https://ai.google.dev/gemini-api/docs/speech-generation) | 单人、双人、声音、语言、风格、标签、流式与限制 | 工作台；learning_guide.md |
-| [GenerateContent 语音生成指南](https://ai.google.dev/gemini-api/docs/generate-content/speech-generation) | 兼容路径的 Python 配置结构；页面已标 Legacy | tts.py / generate_genai |
-| [Google Cloud Gemini-TTS 总指南](https://docs.cloud.google.com/text-to-speech/docs/gemini-tts) | Cloud / Vertex 的模型、区域、流式、结构化对话、编码及限制 | tts.py / generate_cloud |
-| [Google Gen AI Python SDK 文档](https://googleapis.github.io/python-genai/) | Client、types、请求、响应、流式及 Batch | tts.py、batch_demo.py |
-| [Google 官方 TTS Cookbook](https://github.com/google-gemini/cookbook/blob/main/quickstarts/Get_started_TTS.ipynb) | Notebook 入门示例 | 可与 examples/quickstart.py 对照 |
+| 3.8 Flash TTS / Flash-Lite TTS GA，云端使用 Agent Platform API | [云端 3.8 总览](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/text-to-speech/overview) | ADC 默认选择 3.8 Flash；模型区域 global/us/eu |
+| Cloud Text-to-Speech API 不提供 3.8 | [Cloud Gemini-TTS](https://docs.cloud.google.com/text-to-speech/docs/gemini-tts) | Cloud 下拉只保留该接口的 2.5 / 3.1 模型 |
+| 不能只替换模型字符串 | [云端迁移指南](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/text-to-speech/migration-guide) | 风格走 speech_metadata，双人逐回合，发声尖括号，非流式 WAV 解包 |
+| Gemini API 3.8 使用 v1beta；主指南展示 Interactions，模型页也说明 GenerateContent schema | [3.8 模型页](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash-tts)、[语音总指南](https://ai.google.dev/gemini-api/docs/speech-generation) | 网页默认 Interactions；云端 GenerateContent；SDK 2.34.0 |
+| 旧 Gemini API 2.5 / 3.1 TTS Preview 已弃用，表中最早停用日期 2026-12-18 | [生命周期表](https://ai.google.dev/gemini-api/docs/deprecations) | 旧兼容选项标注弃用，不作默认；不声称 Cloud 2.5 GA 停用 |
+| 3.8 Flash-Lite 也支持双人 | [云端 Flash-Lite 模型页](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-8-flash-lite-tts) | 双人校验不再按名称包含 lite 一刀切 |
+| 扩展声库、设计/混音/复刻已存在；云端自定义声为 Preview | [声音选项](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/text-to-speech/overview#voice-options) | 网页仍提供 30 预置声；其余明确为未接入 |
+| 3.8 Gemini API 模型支持 Batch，Batch 仍用 GenerateContent | [模型支持表](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash-tts)、[Batch 指南](https://ai.google.dev/gemini-api/docs/batch-api) | CLI 默认 3.8，使用 Developer API inline；未把它混作 Vertex Batch |
+| 旧写稿模型 2.5 Flash 有退役/自动路由计划 | [Gemini 生命周期表](https://ai.google.dev/gemini-api/docs/deprecations) | 独立写稿默认改为 3.8 Flash，可在设置覆盖 |
 
-## Gemini API 模型与调用
+## Gemini 与 Agent Platform 接入
 
-| 官方链接 | 用途 |
+| 资料 | 它解答什么 |
 | --- | --- |
-| [Gemini 3.1 Flash TTS Preview 模型页](https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-tts-preview) | 输入输出、模型 ID、token 上限及支持/不支持能力 |
-| [Gemini 2.5 Flash Preview TTS 模型页](https://ai.google.dev/gemini-api/docs/models/gemini-2.5-flash-preview-tts) | Flash 模型参数与能力 |
-| [Gemini 2.5 Pro Preview TTS 模型页](https://ai.google.dev/gemini-api/docs/models/gemini-2.5-pro-preview-tts) | Pro 模型参数与能力 |
-| [Gemini 模型目录](https://ai.google.dev/gemini-api/docs/models) | 从全部 Gemini 模型中定位 TTS / Live / 转写 |
-| [Interactions 概览](https://ai.google.dev/gemini-api/docs/interactions-overview) | 新接口概念；与 GenerateContent 的区别 |
-| [Batch API](https://ai.google.dev/gemini-api/docs/batch-api) | 创建、查询、取消和读取异步批处理结果 |
-| [Python SDK 源码](https://github.com/googleapis/python-genai) | 可运行示例、安装、类型与实际行为 |
-| [Python SDK 更新记录](https://github.com/googleapis/python-genai/blob/main/CHANGELOG.md) | 升级时查兼容性变化 |
-| [创建 API Key](https://aistudio.google.com/apikey) | 控制台入口，需要登录 |
-| [API Key 使用与迁移](https://ai.google.dev/gemini-api/docs/api-key) | 环境变量、密钥保管、Auth Key 迁移 |
-| [AI Studio 语音体验](https://aistudio.google.com/generate-speech) | 官方试听工作台，需要登录 |
+| [云端 3.8 Flash TTS 模型页](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-8-flash-tts) | GA、GenerateContent、流式、global/us/eu、token 限制 |
+| [云端 3.8 Flash-Lite TTS 模型页](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-8-flash-lite-tts) | 低延迟定位与支持矩阵，别套用旧 Lite 单人限制 |
+| [Gemini API 语音生成](https://ai.google.dev/gemini-api/docs/speech-generation) | Interactions 的单人/双人、style 与瞬时发声标签、WAV/PCM |
+| [Gemini API 3.8 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash-lite-tts) | Developer API 模型支持矩阵，不能以 Cloud 表替代 |
+| [旧 GenerateContent 语音指南](https://ai.google.dev/gemini-api/docs/generate-content/speech-generation) | 旧版 compatibility 示例；不要复制长篇 prompt 到 3.8 正文 |
+| [旧 3.1 Preview 模型页](https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-tts-preview) | 兼容参考；新接入优先 3.8 GA |
+| [Interactions 概览](https://ai.google.dev/gemini-api/docs/interactions-overview) | 状态、流式事件与请求存储；本 Demo 显式 store=False |
+| [Gen AI Python SDK](https://googleapis.github.io/python-genai/) | Client、类型、企业 ADC、v1beta、流式与 Batch |
+| [SDK 源码](https://github.com/googleapis/python-genai) | 对照安装版本；本项目类型验证基于 2.34.0 |
+| [SDK 更新记录](https://github.com/googleapis/python-genai/blob/main/CHANGELOG.md) | 升级字段和默认版本变化 |
+| [Google 官方 TTS Cookbook](https://github.com/google-gemini/cookbook/blob/main/quickstarts/Get_started_TTS.ipynb) | Notebook；使用前核对其模型与请求格式是否更新 |
+| [ADC 配置](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) | 本地登录与服务运行身份；不上传长期 JSON Key |
+| [API Key](https://ai.google.dev/gemini-api/docs/api-key) | Developer API 的服务端凭据；浏览器不能取得主 Key |
 
-## Cloud Text-to-Speech / Vertex AI
+## Cloud TTS 与传统声音
 
-以下是同一 Gemini-TTS 专题页中的章节直达链接；不是不同产品的“通用承诺”。
-
-- [Cloud 模型列表](https://docs.cloud.google.com/text-to-speech/docs/gemini-tts#available-models)：**3.1 与 Gemini API 同名**（`gemini-3.1-flash-tts-preview`，展示名都带 Preview）。**2.5 Flash/Pro 不同名**：Cloud/Vertex 是 `gemini-2.5-flash-tts`（GA，无 preview），Gemini API 是 `gemini-2.5-flash-preview-tts`。
-- [Cloud 区域列表](https://docs.cloud.google.com/text-to-speech/docs/gemini-tts#available-regions)：先匹配模型，再选择 endpoint/location。
-- [如何选择 Cloud TTS 或 Vertex](https://docs.cloud.google.com/text-to-speech/docs/gemini-tts#choose-the-right-api)：SDK、已有项目与编码需求。
-- [Cloud TTS 调用章节](https://docs.cloud.google.com/text-to-speech/docs/gemini-tts#use-cloud-text-to-speech-api)：单人、自由文本双人、结构化双人和流式示例。
-- [SSML `<lang>` / `<voice>`](https://cloud.google.com/text-to-speech/docs/ssml)：传统 Cloud 在同一请求里换语言或换声；日文汉字不要靠 `<lang>`。
-- [Chirp 3: HD SSML 子集](https://docs.cloud.google.com/text-to-speech/docs/chirp3-hd)：没有 `<lang>`；可用 `<voice>`。同步可用，流式不可。
-- [Vertex AI 调用章节](https://docs.cloud.google.com/text-to-speech/docs/gemini-tts#use-vertex-ai-api)：google-genai、ADC、单向流式。
-- [Cloud 提示词建议](https://docs.cloud.google.com/text-to-speech/docs/gemini-tts#prompting-tips)：台词与表演提示。
-- [Cloud 语言表](https://docs.cloud.google.com/text-to-speech/docs/gemini-tts#available-languages)：不要将 Gemini API 的语言代码直接当成 Cloud locale。
-- [Cloud 声音表](https://docs.cloud.google.com/text-to-speech/docs/gemini-tts#voice-options)：核对声音可用性，以及文档中的 Male/Female 标注。这是分类标签，不是请求里的 `gender` 字段。Gemini API 声音表用风格形容词（Firm、Youthful），不提供少年/壮年/老年枚举。
-- [声音类型总览](https://docs.cloud.google.com/text-to-speech/docs/voice-types)：Chirp / Studio / Neural2 / WaveNet / Standard 的官方定位；Chirp 条目写明不支持 SSML、speakingRate、pitch（与 Chirp 专题页有冲突）。
-- [创建音频文件](https://cloud.google.com/text-to-speech/docs/create-audio)：`text:synthesize` 示例，含 `name` 与 `ssmlGender`。
-- [AudioConfig](https://cloud.google.com/text-to-speech/docs/reference/rest/v1/AudioConfig)：speakingRate、pitch、volumeGainDb、effectsProfileId。
-- [音频设备配置](https://cloud.google.com/text-to-speech/docs/audio-profiles)：effectsProfileId。WaveNet / Neural2 / Standard / Studio 页可下拉试听。
-- [Cloud Python SDK](https://docs.cloud.google.com/python/docs/reference/texttospeech/latest)：类、字段、认证与安装说明。
-- [Cloud text.synthesize REST 参考](https://docs.cloud.google.com/text-to-speech/docs/reference/rest/v1/text/synthesize)：请求/响应及编码封装。它是通用 Cloud TTS schema，某个字段存在不表示 Gemini 模型一定支持。
-- [Application Default Credentials 配置](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc)：本地登录、服务账户和部署身份。
-
-## 成本、运行和服务边界
-
-| 官方链接 | 阅读时机 |
+| 资料 | 对应能力与解读 |
 | --- | --- |
-| [Gemini API 定价](https://ai.google.dev/gemini-api/docs/pricing) | 确认所选模型、标准/Batch、免费/付费层 |
-| [Gemini API 限流](https://ai.google.dev/gemini-api/docs/rate-limits) | 遇到 429；查项目的实际额度 |
-| [Gemini API 可用地区](https://ai.google.dev/gemini-api/docs/available-regions) | 开通或请求被地区限制时 |
-| [Gemini API 排错](https://ai.google.dev/gemini-api/docs/troubleshooting) | 根据 HTTP 状态码定位问题 |
-| [Gemini API 更新记录](https://ai.google.dev/gemini-api/docs/changelog) | 判断模型升级、弃用与行为变化 |
-| [Gemini API 附加服务条款](https://ai.google.dev/gemini-api/terms) | 商用、数据使用及服务条件；免费/付费服务需要区分 |
-| [Cloud TTS 定价](https://cloud.google.com/text-to-speech/pricing) | Cloud 账单，不要套用 Gemini API 报价 |
-| [Cloud TTS 配额与限制](https://docs.cloud.google.com/text-to-speech/quotas) | 请求频率、并发及系统限制 |
-| [Cloud TTS 更新记录](https://docs.cloud.google.com/text-to-speech/docs/release-notes) | Cloud 模型发布与变更 |
-| [Gemini Live API](https://ai.google.dev/gemini-api/docs/live-api) | 需要实时交谈、麦克风输入或打断时 |
-| [Gemini 音频理解](https://ai.google.dev/gemini-api/docs/audio) | 需要转写、理解音频时 |
-| [DeepMind 3.1 Flash Audio 模型卡](https://deepmind.google/models/model-cards/gemini-3-1-flash-audio/) | 模型评估与边界；注意区分 TTS 与 Live |
-| [3.1 Flash Audio 模型卡 PDF](https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-3-1-Flash-Audio-Model-Card.pdf) | 可下载的评估资料 |
+| [Cloud Gemini-TTS](https://docs.cloud.google.com/text-to-speech/docs/gemini-tts) | 2.5 Flash/Pro GA、3.1/Lite Preview；旧 prompt 和 multi_speaker_markup、区域与编码 |
+| [声音全表](https://cloud.google.com/text-to-speech/docs/voices) | 会重定向至 list-voices-and-types；工作台按语言筛选快照，非账号探测 |
+| [当前声音表规范入口](https://docs.cloud.google.com/text-to-speech/docs/list-voices-and-types) | 声音家族、名称与性别；Chirp overview 和专题存在局部不同步 |
+| [Chirp 3 HD 专题](https://docs.cloud.google.com/text-to-speech/docs/chirp3-hd) | 30 预置声、语言、SSML 同步子集、语速及流式说明；yue-HK/pa-IN 仍 Preview |
+| [声音类型](https://docs.cloud.google.com/text-to-speech/docs/voice-types) | Studio 单人 GA / 双人 Experimental；Neural2、WaveNet、Standard 的定位 |
+| [创建音频](https://cloud.google.com/text-to-speech/docs/create-audio) | 传统 text.synthesize 与 name/ssmlGender，不等于 Gemini 的参数 |
+| [SSML](https://cloud.google.com/text-to-speech/docs/ssml) | say-as、break、phoneme、voice、lang；需按声音家族支持范围使用 |
+| [AudioConfig](https://cloud.google.com/text-to-speech/docs/reference/rest/v1/AudioConfig) | speakingRate、pitch、volumeGainDb、effectsProfileId；字段存在不保证所有声音支持 |
+| [设备补偿](https://cloud.google.com/text-to-speech/docs/audio-profiles) | 耳机、电话与扬声器均衡，不是换人 |
+| [text.synthesize REST](https://docs.cloud.google.com/text-to-speech/docs/reference/rest/v1/text/synthesize) | 通用请求/响应 schema，Cloud 3.8 不可套用 |
+| [Cloud Python SDK](https://docs.cloud.google.com/python/docs/reference/texttospeech/latest) | SynthesisInput、StreamingAudioConfig 等实际类型 |
+| [Chirp Instant Custom Voice](https://docs.cloud.google.com/text-to-speech/docs/chirp3-instant-custom-voice) | 另一条音色复刻路线，网页未接入 |
+| [长音频](https://cloud.google.com/text-to-speech/docs/create-audio-text-long-audio-synthesis) | 异步写 GCS，不同于工作台分段 |
+| [双向流式](https://cloud.google.com/text-to-speech/docs/create-audio-text-streaming) | 边送文字边收音频；网页一次提交整段，再流式接收 |
 
-## 相关但不是本 Demo 的路径
+## 成本、限制、生命周期
 
-这些官方页面容易和 Gemini TTS 搜到一起。**传统声音请点顶栏 Chirp 3 HD / WaveNet / Neural2 / Standard / Studio 独立页**，不要把它们当成 Gemini-TTS。
-
-| 官方链接 | 用途 |
+| 资料 | 用途 |
 | --- | --- |
-| [Cloud Text-to-Speech 产品总览](https://docs.cloud.google.com/text-to-speech/docs) | 产品线总览：Gemini-TTS + Chirp / WaveNet / SSML |
-| [支持的声音与语言](https://cloud.google.com/text-to-speech/docs/voices) | WaveNet / Neural2 / Standard / Chirp 3 / News / Polyglot / Studio 全表 |
-| [声音类型总览](https://docs.cloud.google.com/text-to-speech/docs/voice-types) | 各家族定位与可控性；Chirp 与专题页的 SSML/pitch 表述冲突 |
-| [Chirp 3: HD](https://docs.cloud.google.com/text-to-speech/docs/chirp3-hd) | 声音名格式、流式、SSML 子集 |
-| [Chirp 3: Instant Custom Voice](https://docs.cloud.google.com/text-to-speech/docs/chirp3-instant-custom-voice) | 克隆音色；本 Demo 不调用 |
-| [Custom Voice](https://cloud.google.com/text-to-speech/docs/custom-voice) | AutoML 定制声；本 Demo 不调用 |
-| [创建音频文件](https://cloud.google.com/text-to-speech/docs/create-audio) | 同步合成示例 |
-| [Long audio](https://cloud.google.com/text-to-speech/docs/create-audio-text-long-audio-synthesis) | 异步写 GCS；本 Demo 长文是应用层分段 |
-| [流式合成](https://cloud.google.com/text-to-speech/docs/create-audio-text-streaming) | 单向 / 双向流式 |
-| [列出声音](https://cloud.google.com/text-to-speech/docs/list-voices) | voices.list；本 Demo 用文档快照 |
-| [SSML 指南](https://cloud.google.com/text-to-speech/docs/ssml) | WaveNet / Neural2 等传统声音的标记 |
-| [音频设备配置](https://cloud.google.com/text-to-speech/docs/audio-profiles) | effectsProfileId |
-| [Firebase AI Logic 语音生成](https://firebase.google.com/docs/ai-logic/generate-speech) | 不是本 Demo：移动/Web 客户端 SDK |
+| [Gemini API 定价](https://ai.google.dev/gemini-api/docs/pricing) | 按所选模型/服务/日期/标准或 Batch 核对，不固化短期促销价 |
+| [云端模型定价](https://cloud.google.com/vertex-ai/generative-ai/pricing) | ADC 云端模型的 token 价，不套用 Developer API 价 |
+| [Cloud TTS 定价](https://cloud.google.com/text-to-speech/pricing) | 传统字符计费与 Gemini token 计费分别核对 |
+| [Gemini 限流](https://ai.google.dev/gemini-api/docs/rate-limits) | 项目实际配额与 429 |
+| [Cloud TTS 配额](https://docs.cloud.google.com/text-to-speech/quotas) | 内容字节限制、并发与频率 |
+| [Gemini API 更新记录](https://ai.google.dev/gemini-api/docs/changelog) | 新模型、弃用与行为变更 |
+| [Gemini API 生命周期](https://ai.google.dev/gemini-api/docs/deprecations) | 最早停用日期；不能用搜索摘要中的日期覆盖当前表格 |
+| [Cloud TTS 更新记录](https://docs.cloud.google.com/text-to-speech/docs/release-notes) | 传统声音与 Cloud 旧模型的变更；不要代替 Agent Platform 新模型页 |
+| [排错](https://ai.google.dev/gemini-api/docs/troubleshooting) | 400/401/403/404/429/5xx 分类 |
+| [Cloud Run 身份](https://docs.cloud.google.com/run/docs/securing/service-identity) | 服务账号、ADC 与最小权限 |
+| [Cloud Run 容器契约](https://docs.cloud.google.com/run/docs/container-contract) | PORT、启动和运行边界 |
 
-## 重要核查结论与冲突记录
+## 相关路径与已知边界
 
-1. **流式必须按入口区分。** Gemini API 的 TTS 文档明确区分 2.5 与 3.1；Cloud 文档另有 2.5 模型的流式说明。不能笼统写“Gemini TTS 不支持流式”。
-2. **长度不是一个数字。** Gemini 总览仍写 32k context，而具体模型页写 8,192 输入、16,384 输出 token。本项目不把 32k 当成可提交正文长度。Cloud 又使用 UTF-8 字节与音频时长约束。
-3. **Cloud 多人章节的正文与表格不一致。** 正文局部出现合计 4,000 bytes，表格则是 prompt / text 各 4,000、合计 8,000。本项目按表格校验；如果端点拒绝，请进一步缩短，不能视为所有部署均能接受 8,000。
-4. **新旧 API 并存。** 当前 Gemini 主指南展示 Interactions，GenerateContent 指南标记 Legacy。本 Demo 同时提供两条路径，默认选已用安装版 SDK 类型校验的 GenerateContent，便于对照现有样例。官方页面示例本身存在不同语言段落更新不齐的问题，应同时参考 SDK。
-5. **普通话代码要分清。** Gemini 语言列表标 cmn；Cloud 需要 locale（如 cmn-CN），其他语言同理。填表并不能证明账号、区域、模型组合已获支持。
-6. **模型可选不等于账号可用。** 这是文档快照，不是在线模型探测结果。Preview、区域、配额、授权都会影响实际调用。
-7. **声音分类不要发明 API。** Gemini-TTS 原生字段是 `voice_name`（30 个预置名）。Cloud 声音表的 Male/Female 只用于选角。Chirp 3: HD 虽然也用 Kore 这类短名，请求里却是 `cmn-CN-Chirp3-HD-Kore`，并且走 `text:synthesize`，不是 Gemini 提示词。WaveNet 的 `ssmlGender` 不要套到 Gemini-TTS 上。
-8. **一段里中日英不是统一开关。** Gemini API 写明自动识别输入语言；Vertex / Gemini API 混语时把 `language_code` 留空。Cloud Gemini 仍要填主 locale。Chirp SSML 没有 `<lang>`。WaveNet 的 `<lang>` 官方不支持带汉字的日语，应改用 `<voice>` 换到日语声。
-9. **选传统不是因为「旧模型过时了还能凑合」。** Gemini-TTS 不走 SSML。日期、电话、验证码、毫秒停顿、IPA 是 Cloud TTS 传统路径的契约。计费单位也不同（字符 vs token），数字以 [定价页](https://cloud.google.com/text-to-speech/pricing) 为准；Studio / Chirp 不是一律更便宜。
-10. **年龄没有 API。** Gemini 靠提示词 + Leda/Gacrux 风格词。Chirp 只能换 30 个说话人，提示词无效；[声音类型总览](https://docs.cloud.google.com/text-to-speech/docs/voice-types) 写明 Chirp 不支持 AudioConfig.pitch。WaveNet/Neural2/Standard/Studio 换 `name`（如 A/B/C/D）；`pitch` 是半音，不是童声档。`ssmlGender` 只是未指定 name 时的性别偏好。
-11. **Chirp 文档冲突。** 类型总览写 Chirp 不支持 SSML / speakingRate / pitch；[Chirp 3: HD 专题](https://docs.cloud.google.com/text-to-speech/docs/chirp3-hd) 又给出同步 SSML 子集与 HD 语速控件。本 Demo 同步可勾选 SSML，流式不可；pitch 对 Chirp 不发送。以端点行为为准。
+[Live API](https://ai.google.dev/gemini-api/docs/live-api) 用于实时会话；[音频理解](https://ai.google.dev/gemini-api/docs/audio) 处理输入音频。它们与文本朗读不同，本 Demo 未把它们合并成一个接口。
 
-## 如何保持资料不过时
+官方页面可能对语言数量、发布日期和旧模型状态出现不同步。本 Demo 不承诺统一的“所有模型语言数”，以各入口实际语言表为准；2026-11-27 的当前生命周期表列最早 2026-12-18，不使用搜索摘要中的较早日期来断言服务已停用。GA 模型不代表所有附属声音 API 或 SDK API 版本都为 GA。
 
-每次升级先看两份 release notes，再核对模型页、价格和配额。保留失败时的入口、模型 ID、SDK 版本、错误码和输入长度，不保存密钥。确认变更后更新 catalog.py 与测试；不要仅根据搜索摘要改代码。
-
-本站安装与工程说明、学习练习、应用层分段和 UI 操作说明为本项目原创；Google 示例思想与能力说明均附官方出处，未逐字复制长篇文档。
+voices.list 才能查询当前项目/端点的声音可用性；文档快照不会探测账号。刷新快照脚本为 `scripts/refresh_voices.py`，解析数量异常时拒绝覆盖。维护时先查模型页、接口、迁移和生命周期，再更新测试、示例与 UI；真实联调和模拟测试分别记录于 `docs/validation.md`。

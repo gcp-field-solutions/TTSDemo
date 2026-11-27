@@ -5,7 +5,7 @@
   "note": "角色本身是男性时，选男声（这里用沙哑的 Algenib），语气才能写「头目」。声线和人设要同一边。",
   "config": {
     "mode": "single",
-    "model": "gemini-3.1-flash-tts-preview",
+    "model": "gemini-3.8-flash-tts",
     "voice": "Algenib",
     "voice2": "Puck",
     "text": "给我听好了。今晚谁再把事情办砸，就自己来给我一个交代。别在这儿装傻，也别指望我再给第二次机会。",

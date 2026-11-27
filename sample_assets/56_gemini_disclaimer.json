@@ -6,7 +6,7 @@
   "note": "法律稿用 Gemini 会演戏、可能发挥。同一段去 WaveNet 页听 SSML 版，比较谁更适合合规朗读。",
   "config": {
     "mode": "single",
-    "model": "gemini-3.1-flash-tts-preview",
+    "model": "gemini-3.8-flash-tts",
     "voice": "Kore",
     "voice2": "Puck",
     "text": "本服务按现状提供。利率、额度与到账时间以审核结果为准，页面展示不构成要约。如有疑问，请阅读完整条款。",

@@ -5,7 +5,7 @@
   "note": "口音写具体，例如 British English，比只写「英语」更有效。语言代码可留空，或填 en。",
   "config": {
     "mode": "single",
-    "model": "gemini-3.1-flash-tts-preview",
+    "model": "gemini-3.8-flash-tts",
     "voice": "Vindemiatrix",
     "voice2": "Puck",
     "text": "The rain stopped just as she reached the old bookshop. Behind the window, a small light was still on. She waited a moment, then pushed the door.",

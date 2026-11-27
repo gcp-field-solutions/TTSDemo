@@ -1,7 +1,8 @@
 {
-  "checked": "2026-09-10",
-  "source": "https://cloud.google.com/text-to-speech/docs/voices",
-  "note": "Parsed from the official voices table. Chirp 3 HD is locale×30 short names; locales listed separately.",
+  "checked": "2026-11-27",
+  "source": "https://docs.cloud.google.com/text-to-speech/docs/list-voices-and-types",
+  "chirp_source": "https://docs.cloud.google.com/text-to-speech/docs/chirp3-hd",
+  "note": "Official documentation snapshot, not account/region availability. Chirp locales yue-HK and pa-IN are Preview.",
   "voices": [
     {
       "name": "en-US-Casual-K",
@@ -726,28 +727,6 @@
       "gender": "male",
       "gender_zh": "男声",
       "style_zh": "Spanish (US)",
-      "style_en": "neural2",
-      "tier": "Premium"
-    },
-    {
-      "name": "fil-ph-Neural2-A",
-      "family": "neural2",
-      "language": "fil-PH",
-      "language_label": "Filipino (Philippines)",
-      "gender": "female",
-      "gender_zh": "女声",
-      "style_zh": "Filipino (Philippines)",
-      "style_en": "neural2",
-      "tier": "Premium"
-    },
-    {
-      "name": "fil-ph-Neural2-D",
-      "family": "neural2",
-      "language": "fil-PH",
-      "language_label": "Filipino (Philippines)",
-      "gender": "male",
-      "gender_zh": "男声",
-      "style_zh": "Filipino (Philippines)",
       "style_en": "neural2",
       "tier": "Premium"
     },
@@ -5111,23 +5090,19 @@
   "chirp_locales": [
     {
       "code": "ar-XA",
-      "label": "Arabic"
-    },
-    {
-      "code": "bn-IN",
-      "label": "Bengali (India)"
+      "label": "Arabic (Generic)"
     },
     {
       "code": "bg-BG",
       "label": "Bulgarian (Bulgaria)"
     },
     {
-      "code": "yue-HK",
-      "label": "Chinese (Hong Kong)"
+      "code": "bn-IN",
+      "label": "Bengali (India)"
     },
     {
-      "code": "hr-HR",
-      "label": "Croatian (Croatia)"
+      "code": "cmn-CN",
+      "label": "Mandarin Chinese (China)"
     },
     {
       "code": "cs-CZ",
@@ -5138,28 +5113,36 @@
       "label": "Danish (Denmark)"
     },
     {
-      "code": "nl-BE",
-      "label": "Dutch (Belgium)"
+      "code": "de-DE",
+      "label": "German (Germany)"
     },
     {
-      "code": "nl-NL",
-      "label": "Dutch (Netherlands)"
+      "code": "el-GR",
+      "label": "Greek (Greece)"
     },
     {
       "code": "en-AU",
       "label": "English (Australia)"
     },
     {
+      "code": "en-GB",
+      "label": "English (United Kingdom)"
+    },
+    {
       "code": "en-IN",
       "label": "English (India)"
     },
     {
-      "code": "en-GB",
-      "label": "English (UK)"
+      "code": "en-US",
+      "label": "English (United States)"
     },
     {
-      "code": "en-US",
-      "label": "English (US)"
+      "code": "es-ES",
+      "label": "Spanish (Spain)"
+    },
+    {
+      "code": "es-US",
+      "label": "Spanish (United States)"
     },
     {
       "code": "et-EE",
@@ -5178,14 +5161,6 @@
       "label": "French (France)"
     },
     {
-      "code": "de-DE",
-      "label": "German (Germany)"
-    },
-    {
-      "code": "el-GR",
-      "label": "Greek (Greece)"
-    },
-    {
       "code": "gu-IN",
       "label": "Gujarati (India)"
     },
@@ -5196,6 +5171,10 @@
     {
       "code": "hi-IN",
       "label": "Hindi (India)"
+    },
+    {
+      "code": "hr-HR",
+      "label": "Croatian (Croatia)"
     },
     {
       "code": "hu-HU",
@@ -5222,20 +5201,16 @@
       "label": "Korean (South Korea)"
     },
     {
-      "code": "lv-LV",
-      "label": "Latvian (Latvia)"
-    },
-    {
       "code": "lt-LT",
       "label": "Lithuanian (Lithuania)"
     },
     {
-      "code": "ml-IN",
-      "label": "Malayalam (India)"
+      "code": "lv-LV",
+      "label": "Latvian (Latvia)"
     },
     {
-      "code": "cmn-CN",
-      "label": "Mandarin Chinese"
+      "code": "ml-IN",
+      "label": "Malayalam (India)"
     },
     {
       "code": "mr-IN",
@@ -5243,7 +5218,19 @@
     },
     {
       "code": "nb-NO",
-      "label": "Norwegian (Norway)"
+      "label": "Norwegian Bokmål (Norway)"
+    },
+    {
+      "code": "nl-BE",
+      "label": "Dutch (Belgium)"
+    },
+    {
+      "code": "nl-NL",
+      "label": "Dutch (Netherlands)"
+    },
+    {
+      "code": "pa-IN",
+      "label": "Punjabi (India)"
     },
     {
       "code": "pl-PL",
@@ -5254,20 +5241,12 @@
       "label": "Portuguese (Brazil)"
     },
     {
-      "code": "pa-IN",
-      "label": "Punjabi (India)"
-    },
-    {
       "code": "ro-RO",
       "label": "Romanian (Romania)"
     },
     {
       "code": "ru-RU",
       "label": "Russian (Russia)"
-    },
-    {
-      "code": "sr-RS",
-      "label": "Serbian (Cyrillic)"
     },
     {
       "code": "sk-SK",
@@ -5278,16 +5257,16 @@
       "label": "Slovenian (Slovenia)"
     },
     {
-      "code": "es-ES",
-      "label": "Spanish (Spain)"
-    },
-    {
-      "code": "es-US",
-      "label": "Spanish (US)"
+      "code": "sr-RS",
+      "label": "Serbian (Cyrillic)"
     },
     {
       "code": "sv-SE",
       "label": "Swedish (Sweden)"
+    },
+    {
+      "code": "sw-KE",
+      "label": "Swahili (Kenya)"
     },
     {
       "code": "ta-IN",
@@ -5316,6 +5295,10 @@
     {
       "code": "vi-VN",
       "label": "Vietnamese (Vietnam)"
+    },
+    {
+      "code": "yue-HK",
+      "label": "Chinese (Hong Kong)"
     }
   ]
 }

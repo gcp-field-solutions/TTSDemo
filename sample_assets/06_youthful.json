@@ -5,7 +5,7 @@
   "note": "官方没有少年档。Leda 的形容词是 Youthful。年龄写进语气，并写明仍是成年声线，避免被演成儿童配音。",
   "config": {
     "mode": "single",
-    "model": "gemini-3.1-flash-tts-preview",
+    "model": "gemini-3.8-flash-tts",
     "voice": "Leda",
     "voice2": "Puck",
     "text": "我刚刚学会用这个声音实验室，有点紧张，但还是想试着讲完。其实也没那么难，你听我慢慢说就好。",

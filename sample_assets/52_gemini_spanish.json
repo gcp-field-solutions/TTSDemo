@@ -6,7 +6,7 @@
   "note": "语言码留空。要西班牙西班牙语腔，写进语气，不要只写「西班牙语」。",
   "config": {
     "mode": "single",
-    "model": "gemini-3.1-flash-tts-preview",
+    "model": "gemini-3.8-flash-tts",
     "voice": "Vindemiatrix",
     "voice2": "Puck",
     "language": "",

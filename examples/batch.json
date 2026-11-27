@@ -1,14 +1,16 @@
 {
-  "model": "gemini-3.1-flash-tts-preview",
+  "model": "gemini-3.8-flash-tts",
   "display_name": "tts-lab-inline-demo",
   "requests": [
     {
-      "text": "Synthesize speech. Read only the transcript, not the directions.\n\nTRANSCRIPT:\n你好，这是第一条批量示例。",
-      "voice": "Kore"
+      "text": "你好，这是第一条批量示例。",
+      "voice": "Kore",
+      "style": "warm and clear"
     },
     {
-      "text": "Synthesize speech. Read only the transcript, not the directions.\n\nTRANSCRIPT:\nHello, this is the second batch sample.",
-      "voice": "Puck"
+      "text": "Hello, this is the second batch sample.",
+      "voice": "Puck",
+      "style": "warm and clear"
     }
   ]
 }

@@ -259,17 +259,19 @@ function capabilities(reset=false){
   const spec=workspace(active);
   if(spec.family==='gemini'){
     const p=val('provider','vertex');
-    if(reset&&$('model')) options($('model'), (catalog.models[p]||[]).map(m=>[m,m]));
-    if($('api')){$('api').disabled=p!=='gemini'; if(p!=='gemini') $('api').value='generate';}
+    if(reset&&$('model')) options($('model'), (catalog.models[p]||[]).map(m=>[m,(catalog.model_labels[p]||{})[m]||m]));
+    const modern=(catalog.modern_models||[]).includes(val('model'));
+    if($('api')){$('api').disabled=p!=='gemini'||modern; if(p!=='gemini') $('api').value='generate'; else if(modern) $('api').value='interactions';}
     const model=val('model');
-    const streamAllowed=p!=='gemini'||model.includes('3.1');
+    const streamAllowed=p!=='gemini'||modern||model.includes('3.1');
     if($('stream')){$('stream').disabled=!streamAllowed; if(!streamAllowed) $('stream').checked=false;}
     const encoded=p==='cloud'&&!isOn('stream')&&!isOn('chunk');
     if($('format')){$('format').disabled=!encoded; if(!encoded) $('format').value='wav';}
     if($('structured')){$('structured').disabled=p!=='cloud'||mode!=='dialogue'||isOn('stream'); if($('structured').disabled) $('structured').checked=false;}
-    if($('language')) $('language').placeholder=p==='cloud'?'必填，如 cmn-CN、en-US':'可留空；短码如 cmn、en';
+    if($('language')) $('language').placeholder=p==='cloud'?'必填，如 cmn-CN、en-US':'留空自动识别；指定时核对对应入口语言表';
     const card=catalog.model_cards&&catalog.model_cards[model];
     if($('capability')) $('capability').textContent=(card||'')+(p==='gemini'?' 使用 API Key。':' 使用 ADC + Cloud 项目。')+(p!=='gemini'&&model.includes('3.1')?' 3.1 目前主要在 global 区域。':'');
+    bindTags(document.getElementById('page-'+spec.id), spec);
     return;
   }
   if($('stream')){
@@ -282,14 +284,15 @@ function capabilities(reset=false){
 }
 function bindTags(root, spec){
   const box=root.querySelector('[data-id="tags"]'); if(!box) return;
-  const items=spec.family==='gemini'?catalog.tags:(catalog.ssml_tags&&(catalog.ssml_tags[spec.model]||catalog.ssml_tags.ssml))||[];
+  box.replaceChildren();
+  const items=spec.family==='gemini'?((catalog.modern_models||[]).includes(val('model'))?catalog.modern_tags:catalog.tags):(catalog.ssml_tags&&(catalog.ssml_tags[spec.model]||catalog.ssml_tags.ssml))||[];
   items.forEach(([tag,label])=>{
     const button=document.createElement('button'); button.type='button'; button.dataset.tag=tag; button.textContent=label;
     button.onclick=()=>{const t=$('text'); if(!t)return; t.setRangeText(tag+' ', t.selectionStart, t.selectionEnd, 'end'); t.focus(); count();};
     box.append(button);
   });
   const note=document.createElement('small');
-  note.textContent=spec.family==='gemini'?'3.1 更适合；英语标签；效果需试听':'插入到台词中；Chirp 流式时不要开 SSML';
+  note.textContent=spec.family==='gemini'?((catalog.modern_models||[]).includes(val('model'))?'3.8：发声/停顿用尖括号；持续语气写到表演框':'旧版：方括号标签，建议迁移 3.8 GA'):'插入到台词中；Chirp 流式时不要开 SSML';
   box.append(note);
 }
 function pageIntro(spec){
@@ -312,14 +315,14 @@ function workspaceHTML(spec){
   const langs='<datalist id="languages-'+spec.id+'"><option value="cmn-CN"><option value="en-US"><option value="en-GB"><option value="ja-JP"><option value="ko-KR"><option value="fr-FR"><option value="de-DE"><option value="es-ES"></datalist>';
   const mode=ok('dialogue')?`<div class="segmented" role="group"><button class="selected" data-id="single" type="button">◉ 单人朗读</button><button data-id="dialogue" type="button">◉ ◉ 双人对话</button></div>`:'<p class="hint">本页只做单人。双人请到 Gemini-TTS 页。</p>';
   const tags=ok('tags')||ok('ssml')?`<div class="tags" data-id="tags"><span>${ok('tags')?'表演标签':'SSML 片段'}</span></div>`:'';
-  const draft=ok('draft')?`<details><summary>没有台词？让文字模型帮你起草</summary><div class="draft-row"><label>主题<input data-id="topic" placeholder="例如：用生活例子解释什么是 TTS"></label><label>文字模型<input data-id="text-model" value="gemini-2.5-flash"></label></div><button class="secondary" data-id="draft" type="button">生成草稿，供我检查</button><p class="hint">会写入台词（含英语表演标签），并填入语气、语速、口音和场景。先检查再生成语音。</p></details>`:'';
+  const draft=ok('draft')?`<details><summary>没有台词？让文字模型帮你起草</summary><div class="draft-row"><label>主题<input data-id="topic" placeholder="例如：用生活例子解释什么是 TTS"></label><label>文字模型<input data-id="text-model" value="gemini-3.8-flash"></label></div><button class="secondary" data-id="draft" type="button">生成草稿，供我检查</button><p class="hint">会写入台词（含英语发声标签；3.8 用尖括号），并填入语气、语速、口音和场景。先检查再生成语音。</p></details>`:'';
   const style=ok('style')?`<section class="card"><div class="card-heading"><h2><span class="step">02</span> 给声音一点方向</h2><span class="muted">像指导配音演员</span></div><label>语气与表演</label><textarea data-id="style" rows="2" placeholder="温暖、自然，像在向一位朋友讲故事。"></textarea><p data-id="style-warn" class="hint warn" hidden></p><div class="grid2"><label>语速<select data-id="pace">${pace}</select></label><label>口音 / 发音方向<input data-id="accent" placeholder="如：标准普通话、British English"></label></div><details><summary>场景与长文设置</summary><label>场景 / 声音角色<input data-id="scene" placeholder="如：安静书店里的讲述者"></label>${ok('chunk')?`<label class="check"><input data-id="chunk" type="checkbox"> 长文按段生成并拼接</label><label>每段上限（UTF-8 字节）<input data-id="chunk-bytes" type="number" min="300" max="3000" value="1800"></label>`:''}</details></section>`:'';
   const advList=(spec.advantages||[]).map(item=>`<li>${item}</li>`).join('');
   const advBox=advList?`<ul class="advantage-list">${advList}</ul>`:'';
   const profileOpts=(catalog.audio_profiles||[]).map(([id,label])=>`<option value="${escapeHtml(id)}">${escapeHtml(label)}</option>`).join('');
   const classicControls=classic?`<section class="card"><div class="card-heading"><h2><span class="step">02</span> 本页相对 Gemini 多出来的</h2><span class="muted">${spec.nav}</span></div>${advBox}<p class="hint">选这一页，是因为读法可以写成 SSML 契约。Gemini 提示词、音频标签、双人不会出现在这里。</p>${ok('ssml')?`<label class="check"><input data-id="ssml" type="checkbox"> 按 SSML 合成</label><p class="hint">${spec.model==='chirp3-hd'?'Chirp 没有 <lang>。外语片段用 <voice name="en-US-Chirp3-HD-同一短名"> 包住，不要写在全文后面。不能和流式同时开。':'标签包住要改读法的那段字。下拉框仍是默认声；<voice> 换人，<lang> 尽量同声换语（日文汉字不行）。'}</p>${tags}`:''}<label>语速（speaking_rate）<select data-id="pace">${pace}</select></label>${ok('pitch')?`<label>音高 pitch（半音，不是年龄档）<select data-id="pitch"><option value="0" selected>0 · 原声</option><option value="4">+4 · 更尖（不是童声档）</option><option value="8">+8 · 明显更高</option><option value="-4">-4 · 更沉（不是老年档）</option><option value="-8">-8 · 明显更低</option></select></label><p class="hint">AudioConfig.pitch。官方声音表没有年龄列。要换「听起来不同的人」请换 A/B/C/D，不要指望把同一把声提示成小孩。</p>`:''}${ok('audio_profile')?`<label>设备补偿 effectsProfileId<select data-id="effects_profile">${profileOpts}</select></label><p class="hint">针对耳机、听筒、电话、车载等扬声器做均衡。听起来会闷一点或亮一点，不是换说话人。</p><label>音量补偿 volumeGainDb<select data-id="volume_gain_db"><option value="0" selected>0 dB · 原音量</option><option value="3">+3 dB</option><option value="6">+6 dB</option><option value="-3">-3 dB</option><option value="-6">-6 dB</option></select></label><p class="hint">AudioConfig.volume_gain_db。过大容易削波。SSML &lt;prosody volume&gt; 仍可用。</p>`:''}${ok('chunk')?`<label class="check"><input data-id="chunk" type="checkbox"> 长文按段生成并拼接</label><label>每段上限<input data-id="chunk-bytes" type="number" min="300" max="3000" value="1800"></label>`:''}</section>`:'';
-  const provider=classic?'':`<label>服务入口<select data-id="provider"><option value="vertex" selected>Vertex AI · ADC 推荐</option><option value="cloud">Cloud TTS · Gemini 模型</option><option value="gemini">Gemini API · API Key</option></select></label><label>语音模型<select data-id="model"></select></label>`;
-  const extras=classic?`<label>语言 / locale<select data-id="language"></select></label><p data-id="voice-count" class="hint">换语言后，声音下拉会列出该 locale 的官方全表。</p><label>下载格式<select data-id="format"><option value="wav">WAV</option><option value="mp3">MP3</option><option value="ogg">OGG Opus</option></select></label>${ok('stream')?`<label class="check stream-switch"><input data-id="stream" type="checkbox"> 边生成边播放 <span class="pill">流式</span></label>`:''}`:`<details><summary>连接与音频格式</summary><label>Gemini API 调用方式<select data-id="api"><option value="generate">GenerateContent</option><option value="interactions">Interactions</option></select></label><label>语言代码<input data-id="language" list="languages-${spec.id}" placeholder="可留空">${langs}</label><label>下载格式<select data-id="format"><option value="wav">WAV</option><option value="mp3">MP3 · Cloud 非流式</option><option value="ogg">OGG · Cloud 非流式</option></select></label>${ok('structured')?`<label class="check"><input data-id="structured" type="checkbox"> Cloud Gemini 结构化双人（非流式）</label>`:''}</details>${ok('stream')?`<label class="check stream-switch"><input data-id="stream" type="checkbox"> 边生成边播放 <span class="pill">流式</span></label>`:''}`;
+  const provider=classic?'':`<label>服务入口<select data-id="provider"><option value="vertex" selected>Agent Platform / Vertex · ADC 推荐</option><option value="cloud">Cloud TTS · Gemini 模型</option><option value="gemini">Gemini API · API Key</option></select></label><label>语音模型<select data-id="model"></select></label>`;
+  const extras=classic?`<label>语言 / locale<select data-id="language"></select></label><p data-id="voice-count" class="hint">换语言后，声音下拉会列出该 locale 的官方全表。</p><label>下载格式<select data-id="format"><option value="wav">WAV</option><option value="mp3">MP3</option><option value="ogg">OGG Opus</option></select></label>${ok('stream')?`<label class="check stream-switch"><input data-id="stream" type="checkbox"> 边生成边播放 <span class="pill">流式</span></label>`:''}`:`<details><summary>连接与音频格式</summary><label>调用方式（3.8 随入口自动选择）<select data-id="api"><option value="generate">GenerateContent</option><option value="interactions">Interactions</option></select></label><label>语言代码<input data-id="language" list="languages-${spec.id}" placeholder="可留空">${langs}</label><label>下载格式<select data-id="format"><option value="wav">WAV</option><option value="mp3">MP3 · Cloud 非流式</option><option value="ogg">OGG · Cloud 非流式</option></select></label>${ok('structured')?`<label class="check"><input data-id="structured" type="checkbox"> Cloud Gemini 结构化双人（非流式）</label>`:''}</details>${ok('stream')?`<label class="check stream-switch"><input data-id="stream" type="checkbox"> 边生成边播放 <span class="pill">流式</span></label>`:''}`;
   const voices=`<section class="card"><div class="card-heading"><h2><span class="step">03</span> 选择声音</h2><span class="pill">${classic&&spec.model!=='chirp3-hd'?'本页声库':'30 种预置'}</span></div><div class="segmented voice-filters"><button class="selected" type="button" data-voice-filter="all">全部</button><button type="button" data-voice-filter="female">女声</button><button type="button" data-voice-filter="male">男声</button></div><label>${classic?'默认声音（未标记的句子）':'主声音'}<select data-id="voice"></select></label><p data-id="voice-hint" class="hint"></p>${ok('dialogue')?`<div data-id="second-voice" hidden><div class="grid2"><label>角色 A<input data-id="speaker" value="Host"></label><label>角色 B<input data-id="speaker2" value="Guest"></label></div><label>角色 B 声音<select data-id="voice2"></select></label></div>`:''}${ok('dialogue')?`<p class="hint">女声/男声只改角色 A（主声音）。角色 B 始终显示全部声线，可一男一女。</p>`:''}<p class="hint">${classic?'这一页不会出现 Gemini 提示词或 [whispers] 标签。':'点女声/男声会切换主声音。女声要凶，先写成年女性再写情绪。'}</p><hr>${provider}${extras}<p data-id="capability" class="hint"></p><button class="primary" data-id="generate" type="button"><span class="spinner" aria-hidden="true"></span><span class="btn-text">▶ 生成语音</span></button><div class="button-row"><button class="secondary" data-id="preview" type="button">预览请求 · 不收费</button><button class="secondary" data-id="stop" type="button" disabled>停止</button></div><div data-id="log-box" class="log-box idle"><div class="log-head"><span data-id="log-spinner" class="spinner" hidden></span><strong>操作记录</strong><span data-id="log-state">待命</span></div><p data-id="log-summary">本页只提交 ${spec.nav} 的请求。</p><pre data-id="log-detail" hidden></pre></div></section>`;
   return `<section class="engine-page" id="page-${spec.id}" ${spec.id==='gemini'?'':'hidden'}><div class="hero"><div><div class="eyebrow">${spec.eyebrow}</div><h1>${spec.title}</h1><p>${spec.lead}</p></div></div><div class="notice" data-id="connection">正在读取配置…</div>${classic?'':advBox}${pageIntro(spec)}<div class="workspace"><div class="editor-col"><section class="card"><div class="card-heading"><h2><span class="step">01</span> ${classic?'台词或 SSML':'写下你想说的'}</h2><span class="muted">${spec.nav}</span></div>${mode}<div class="sample-panel"><div class="sample-head"><strong>本页场景样例</strong><span class="muted">只导入 ${spec.nav}</span></div><div data-id="samples"></div><p data-id="sample-note" class="hint sample-note">样例不会跨页共用。</p></div><label>朗读台词</label><textarea data-id="text" rows="8" spellcheck="false"></textarea><div class="editor-footer"><span data-id="count">0 字符</span><label class="file-button">导入 .txt<input data-id="upload" type="file" accept=".txt,text/plain"></label></div>${ok('tags')?tags:''}${draft}</section>${style}${classicControls}</div><aside>${voices}</aside></div><section class="card output"><div class="card-heading"><h2>你的声音作品</h2><span data-id="status">等待第一段声音</span></div><div data-id="empty-output" class="empty"><span>▁ ▃ ▆ ▂ ▅ ▇ ▃ ▁</span><p>在 ${spec.nav} 页生成的音频只出现在这里。</p></div><div data-id="result" hidden><audio data-id="audio" controls></audio><div class="button-row"><a data-id="download" class="secondary" download="tts.wav">下载音频 ↓</a><button class="secondary" data-id="export" type="button">导出本次配置</button></div><p data-id="metrics" class="hint"></p></div><details data-id="preview-panel"><summary>请求预览</summary><p data-id="plan-info"></p><pre data-id="request-preview"></pre></details></section>${pageDocs(spec)}</section>`;
 }
@@ -352,7 +355,7 @@ async function post(path,data,signal){
   }
   return response;
 }
-function setBusy(value){busy=value; ['generate','draft','preview','upload'].forEach(id=>{if($(id)) $(id).disabled=value;}); if($('stop')) $('stop').disabled=!value; if($('generate')) $('generate').classList.toggle('busy',value);}
+function setBusy(value){busy=value; ['generate','draft','preview','upload'].forEach(id=>{if($(id)) $(id).disabled=value;}); if($('stop')) $('stop').disabled=!value; if($('generate')) $('generate').classList.toggle('busy',value); document.querySelectorAll('.nav').forEach(button=>{button.disabled=value&&button.dataset.page!==active&&(catalog.workspaces||[]).some(spec=>spec.id===button.dataset.page);});}
 function stopPlayback(){sources.forEach(s=>{try{s.stop();}catch{}}); sources=[]; pendingByte=null; if(audioContext){audioContext.close().catch(()=>{}); audioContext=null;}}
 async function preparePlayback(){stopPlayback(); audioContext=new(window.AudioContext||window.webkitAudioContext)({sampleRate:24000}); await audioContext.resume(); nextAudioTime=audioContext.currentTime+.08;}
 function playPCM(bytes){
@@ -420,7 +423,7 @@ async function draft(){
   if(busy||!$('topic')) return; setBusy(true); controller=new AbortController(); report('loading','文字模型正在起草台词和表演提示…');
   try{
     const result=await(await post('/api/draft',{
-      topic:$('topic').value, model:val('text-model','gemini-2.5-flash'),
+      topic:$('topic').value, model:val('text-model','gemini-3.8-flash'),
       dialogue:mode==='dialogue', speaker:val('speaker','Host'), speaker2:val('speaker2','Guest'),
       voice:val('voice','Kore'), voice2:val('voice2','Puck'),
     },controller.signal)).json();
@@ -455,6 +458,8 @@ function page(name){
   if(!catalog) return;
   const engines=(catalog.workspaces||[]).map(item=>item.id);
   const isEngine=engines.includes(name);
+  // The current request owns this workspace's UI. Docs remain accessible while it runs.
+  if(busy&&isEngine&&name!==active) return;
   document.querySelectorAll('.engine-page').forEach(el=>el.hidden=el.id!=='page-'+name);
   ['learn','sources'].forEach(id=>{const el=document.getElementById(id); if(el) el.hidden=name!==id;});
   document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
@@ -464,6 +469,10 @@ function page(name){
       primed.add(name); mode='single'; voiceFilter='all';
       capabilities(true); fillVoiceSelects(true); renderSamples();
       const notice=$('connection'); if(notice) notice.textContent=connectionText();
+    }else{
+      const root=document.getElementById('page-'+name);
+      mode=root.querySelector('[data-id="dialogue"]')?.classList.contains('selected')?'dialogue':'single';
+      voiceFilter=root.querySelector('[data-voice-filter].selected')?.dataset.voiceFilter||'all';
     }
   }
   window.scrollTo({top:0,behavior:'smooth'});
@@ -479,6 +488,7 @@ function connectionText(){
 async function init(){
   try{
     catalog=await(await fetch('/api/catalog')).json();
+    const runtime=document.querySelector('.local'); if(runtime) runtime.textContent='● '+(catalog.cloud_run?'Cloud Run':'本地运行')+' · 核查 '+catalog.checked;
     const host=$('workspaces');
     (catalog.workspaces||[]).forEach(spec=>{
       host.insertAdjacentHTML('beforeend', workspaceHTML(spec));

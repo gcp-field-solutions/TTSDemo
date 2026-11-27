@@ -5,7 +5,7 @@
   "note": "广告要有能量，但仍要咬字清楚。语速选「轻快」，比在语气里堆很多感叹号更稳。",
   "config": {
     "mode": "single",
-    "model": "gemini-3.1-flash-tts-preview",
+    "model": "gemini-3.8-flash-tts",
     "voice": "Laomedeia",
     "voice2": "Puck",
     "text": "今晚八点，城市灯光节准时点亮。带上朋友，沿着江边走一圈。入场免费，记得提前在小程序预约。我们在灯火里等你。",

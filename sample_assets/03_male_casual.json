@@ -5,7 +5,7 @@
   "note": "Puck 是男声。和上一条用同一类短句对比，听的是声线，不是台词。",
   "config": {
     "mode": "single",
-    "model": "gemini-3.1-flash-tts-preview",
+    "model": "gemini-3.8-flash-tts",
     "voice": "Puck",
     "voice2": "Kore",
     "text": "嘿，别走神。TTS 不是变声器，它只是把你写好的字读出来。声音选错了，再凶的词也会跟着跑偏。",

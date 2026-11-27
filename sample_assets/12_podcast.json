@@ -5,7 +5,7 @@
   "note": "双人必须每行 Host: / Guest: 开头，且和右侧角色名完全一致。两位各选一个声音。语气里可以分别规定两个人。",
   "config": {
     "mode": "dialogue",
-    "model": "gemini-3.1-flash-tts-preview",
+    "model": "gemini-3.8-flash-tts",
     "voice": "Kore",
     "voice2": "Puck",
     "speaker": "Host",

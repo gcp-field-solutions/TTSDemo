@@ -1,4 +1,4 @@
-"""Official model/voice snapshot, checked 2026-09-10. No credentials here.
+"""Official model snapshot, checked 2026-11-27; voice date is stored separately. No credentials here.
 
 Gender is the Cloud Gemini-TTS voice table (Male/Female), not an API field.
 Age bands (child/adult/elder) are NOT official enums.
@@ -57,15 +57,25 @@ TAGS = [
     ('[shouting]', '喊叫'), ('[excited]', '兴奋'), ('[tired]', '疲惫'), ('[very slow]', '很慢'),
 ]
 MODELS = {
-    'gemini': ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts'],
-    'vertex': ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-tts', 'gemini-2.5-pro-tts', 'gemini-2.5-flash-lite-preview-tts'],
-    'cloud': ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-tts', 'gemini-2.5-pro-tts', 'gemini-2.5-flash-lite-preview-tts'],
+    'gemini': ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts'],
+    'vertex': ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-tts', 'gemini-2.5-pro-tts', 'gemini-2.5-flash-lite-preview-tts'],
+    'cloud': ['gemini-2.5-flash-tts', 'gemini-2.5-pro-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-lite-preview-tts'],
     'classic': ['chirp3-hd', 'wavenet', 'neural2', 'standard', 'studio'],
 }
+CHECKED = '2026-11-27'
+MODERN_MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts']
+MODERN_TAGS = [('<laugh>', '笑声'), ('<sigh>', '叹气'), ('<gasp>', '倒吸气'), ('<cough>', '咳嗽'), ('<breath>', '呼吸'), ('<short pause>', '短停顿')]
+MODEL_LABELS = {provider: {
+    name: name + (' · GA' if name in MODERN_MODELS or 'preview' not in name else ' · Preview')
+    for name in names
+} for provider, names in MODELS.items()}
+MODEL_LABELS['gemini'].update({name: name + ' · 已弃用，最早 12/18 停用' for name in MODELS['gemini'] if name not in MODERN_MODELS})
 MODEL_CARDS = {
-    'gemini-3.1-flash-tts-preview': '3.1 Flash TTS Preview：标签、自然度、多语言更好；三入口都可流式（Cloud 3.1 主要在 global）。单人+双人。',
-    'gemini-2.5-flash-preview-tts': '2.5 Flash Preview TTS（仅 Gemini API 名）：偏快、偏省。Gemini API 不能流式。单人+双人。',
-    'gemini-2.5-pro-preview-tts': '2.5 Pro Preview TTS（仅 Gemini API 名）：偏质量，适合播客/有声书。Gemini API 不能流式。单人+双人。',
+    'gemini-3.8-flash-tts': '3.8 Flash TTS · GA：高保真与表演；单人/双人、流式。云端 ADC 使用 Agent Platform GenerateContent（global/us/eu）；Gemini API 使用 Interactions。Cloud TTS 接口不支持。',
+    'gemini-3.8-flash-lite-tts': '3.8 Flash-Lite TTS · GA：更低延迟与成本；同样支持单人/双人及流式，不能套用旧 2.5 Lite 的单人限制。云端 global/us/eu；Cloud TTS 接口不支持。',
+    'gemini-3.1-flash-tts-preview': '3.1 Flash TTS · 旧 Preview：建议迁移 3.8 GA。Gemini API 已弃用，最早 2026-12-18 停用；此日期不代表 Cloud 接口停用。',
+    'gemini-2.5-flash-preview-tts': '2.5 Flash Preview TTS（仅 Gemini API 名）：已弃用，最早 2026-12-18 停用。请选择 3.8 GA。旧模型不支持流式。',
+    'gemini-2.5-pro-preview-tts': '2.5 Pro Preview TTS（仅 Gemini API 名）：已弃用，最早 2026-12-18 停用。请选择 3.8 GA。旧模型不支持流式。',
     'gemini-2.5-flash-tts': '2.5 Flash TTS（Cloud / Vertex 名）：可流式（视区域）。单人+双人。不要把带 preview 的 Gemini API 名填到这里。',
     'gemini-2.5-pro-tts': '2.5 Pro TTS（Cloud / Vertex 名）：偏质量。可流式（视区域）。单人+双人。',
     'gemini-2.5-flash-lite-preview-tts': '2.5 Flash-Lite Preview：只要单人。仅 Cloud / Vertex。',
@@ -76,27 +86,22 @@ MODEL_CARDS = {
     'studio': 'Studio：传统 Cloud TTS，偏有声书；本 Demo 收录英语 Studio。支持 SSML。不能流式。',
 }
 COMPARE_PROVIDERS = [
-    ['', 'Gemini API', 'Vertex AI', 'Cloud Text-to-Speech'],
-    ['身份', 'API Key', 'ADC + Cloud 项目（本 Demo 默认）', 'ADC + Cloud 项目'],
-    ['Python 包', 'google-genai', 'google-genai', 'google-cloud-texttospeech'],
-    ['30 预置声音', '相同名单', '相同名单', '相同名单，另标 Male/Female'],
-    ['男/女分类', '无独立参数；靠选声+提示词', '同左', '文档声音表有 Male/Female，仍不是请求字段'],
-    ['少年/老年档', '都不提供枚举；用提示词', '同左', '同左'],
-    ['音频标签', '3.1 更适合；自定义英语标签可试', '同左', '同左'],
-    ['流式', '仅 3.1', '2.5 / 3.1（视区域）', '2.5 / 3.1（视区域）；官方示例偏单人'],
-    ['下载格式', 'PCM → 本 Demo 打成 WAV', '同左', 'WAV / MP3 / OGG（MP3·OGG 需非流式）'],
-    ['语言代码', '可空；短码如 cmn、en', '按 Cloud/Vertex 文档', '必填 locale，如 cmn-CN'],
-    ['2.5 Flash / Pro 模型 ID', 'gemini-2.5-flash-preview-tts', 'gemini-2.5-flash-tts（无 preview）', '同 Vertex'],
-    ['3.1 模型 ID', 'gemini-3.1-flash-tts-preview（三入口同名）', '同左', '同左'],
-    ['Flash-Lite', '无', '有，仅单人', '有，仅单人'],
-    ['双人对话（最多 2 人）', '能：自由文本 + 两个 speaker', '能：同左', '能：自由文本双人'],
-    ['结构化双人 markup', '无此字段', '无此字段', '有 multi_speaker_markup，仅非流式'],
+    ['', 'Gemini API', 'Vertex / Agent Platform', 'Cloud Text-to-Speech'],
+    ['身份', '服务端 API Key', 'ADC + Cloud 项目（默认）', 'ADC + Cloud 项目'],
+    ['3.8 GA 模型', 'Flash / Flash-Lite', 'Flash / Flash-Lite', '不支持 3.8，不要混填模型 ID'],
+    ['3.8 协议', 'Interactions · v1beta', 'GenerateContent / streamGenerateContent', '仍使用 text.synthesize / streaming_synthesize'],
+    ['3.8 区域', '按 Gemini API 地区要求', 'global / us / eu，独立于 Cloud Run 区域', '按旧模型区域表'],
+    ['3.8 表演与双人', 'speech_metadata，逐回合文本', 'speech_metadata，逐回合 part', '旧 prompt / multi_speaker_markup'],
+    ['流式', '3.8 / 3.1 支持；2.5 不支持', '3.8 支持；旧版视区域', '旧版视模型/区域'],
+    ['下载', 'WAV（服务端统一解包为 PCM 再封装）', '同左', 'WAV / MP3 / OGG（后两者非流式、非分段）'],
+    ['旧 2.5 / 3.1', '已弃用，最早 2026-12-18 停用', '按 Cloud 生命周期单独核查', '2.5 Flash/Pro GA；3.1 / 2.5 Lite Preview'],
+    ['声音', '本 Demo 提供 30 预置声；另有扩展声库', '同左；设计/混音/复刻为 Preview，网页未接', '按模型声音表'],
 ]
 COMPARE_CLASSIC = [
     ['', 'Gemini-TTS', 'Chirp 3: HD', 'WaveNet / Neural2 / Standard / Studio'],
     ['它是什么', '专用语音模型，按提示词表演', 'Cloud TTS 传统高保真声', 'Cloud TTS 传统合成声'],
     ['调用', 'google-genai 或 Cloud Gemini 模型', 'text:synthesize，声音名带 Chirp3-HD', 'text:synthesize，Wavenet / Neural2 等'],
-    ['声音名', 'Kore / Puck（30 个）', 'cmn-CN-Chirp3-HD-Kore（同一批名字）', 'cmn-CN-Wavenet-A 这类'],
+    ['声音名', 'Kore / Puck（30 个）', 'cmn-CN-Chirp3-HD-Kore（预置短名相同）', 'cmn-CN-Wavenet-A 这类'],
     ['自然语言提示词', '支持，且影响表演', '不按 Gemini 提示词演戏', '不支持；用 SSML'],
     ['SSML', '不走 SSML', '同步请求有标签子集；流式不能 SSML', '支持（官方 SSML 指南）'],
     ['日期 / 电话 / 验证码', '写进提示词，不保证读法', 'say-as（同步）', 'say-as'],
@@ -111,13 +116,13 @@ COMPARE_CLASSIC = [
     ['本 Demo 入口', 'Gemini-TTS 独立页（Vertex / Cloud Gemini / Gemini API）', 'Chirp 3 HD 独立页', 'WaveNet / Neural2 / Standard / Studio 各自一页'],
 ]
 COMPARE_MODELS = [
-    ['', '3.1 Flash TTS', '2.5 Flash TTS', '2.5 Pro TTS', '2.5 Flash-Lite'],
-    ['定位', '新、可控、标签', '快、省', '质量、长内容', '更省、单人'],
-    ['单人', '能', '能', '能', '能'],
-    ['双人', '能', '能', '能', '不能'],
-    ['Gemini API 流式', '能', '不能', '不能', '无此入口'],
-    ['Vertex / Cloud 流式', '能（3.1 多在 global）', '能（视区域）', '能（视区域）', '能（视区域）'],
-    ['输入/输出 token（模型页）', '8192 / 16384', '8192 / 16384', '8192 / 16384', '8192 / 16384'],
+    ['', '3.8 Flash TTS', '3.8 Flash-Lite TTS', 'Cloud 2.5 Flash / Pro', 'Cloud 3.1 / 2.5 Lite'],
+    ['状态', 'GA', 'GA', 'GA（不是 Gemini API Preview ID）', 'Preview'],
+    ['定位', '高保真、复杂表演、对话', '低延迟、规模化日常朗读', '保留 Cloud 合成接口', '旧版兼容演示'],
+    ['单人 / 双人', '均支持', '均支持', '均支持', '3.1 均支持；2.5 Lite 仅单人'],
+    ['流式', '支持，默认 raw PCM', '支持，默认 raw PCM', '视区域', '视区域'],
+    ['非流式音频', '默认完整 WAV', '默认完整 WAV', 'Cloud 编码可选', 'Cloud 编码可选'],
+    ['适用入口', 'Gemini API / Agent Platform', 'Gemini API / Agent Platform', 'Cloud TTS / 旧 Vertex', 'Cloud TTS / 旧 Vertex'],
 ]
 WHY_CLASSIC = [
     ['你会选传统，如果…', 'Gemini-TTS', 'Chirp / WaveNet / Neural2 / Standard / Studio'],
@@ -135,8 +140,8 @@ VOICE_RULES = [
     ['女声 / 男声', '部分支持：Cloud 声音表标注 Male/Female；API 没有 gender 参数', '用筛选看女声/男声；仍是选一个名字'],
     ['少年 / 壮年 / 老年', '不支持。没有 age 枚举', '选接近的风格（Leda 年轻感、Gacrux 成熟感），把年龄写进语气'],
     ['提示词与声线冲突', '不保证。官方要求人设和声音协调', '女声要凶，写成「成年女性，保持女声线」；不要只写「黑社会头目」'],
-    ['自定义音色 / 克隆', '不支持', '做不到'],
-    ['行内标签 [shouting]', '支持，无封闭名单；3.1 更稳；建议英语标签', '写在台词里，效果要试听'],
+    ['自定义音色 / 克隆', '3.8 支持声音设计/混音/复刻（Preview）', '本 Demo 未接入；仅提供 30 预置声音，详见官方资料'],
+    ['行内标签 [shouting]', '3.8 用 <laugh> / <sigh> 等；持续表演放在 style，旧版用方括号', '写在台词里，效果要试听'],
     ['Chirp / WaveNet / SSML', '那是传统 Cloud TTS，不是 Gemini-TTS', '打开对应独立页，不要留在 Gemini-TTS 页'],
 ]
 AGE_CONTROL = [
@@ -144,12 +149,12 @@ AGE_CONTROL = [
     ['有没有年龄 API', '没有 age 枚举', '没有', '没有。官方声音表只有 Language / Voice name / SSML Gender'],
     ['年轻 / 年长怎么来', '1）换声：Leda=Youthful，Gacrux=Mature（风格词，不是少年/老年档）2）把年龄写进提示词', '只能换说话人。同一套 30 个短名。提示词不会演戏，写「听起来像长者」无效', '换声音名。cmn-CN-Wavenet-A/B/C/D 是四个训练好的说话人，不是年龄旋钮'],
     ['性别怎么来', '选 voice_name；Cloud 表有 Male/Female，请求无 gender 字段', '声音表 Name+Gender；请求用 locale-Chirp3-HD-短名', '声音表 SSML Gender。未指定 name 时可用 ssmlGender 作偏好'],
-    ['AudioConfig.pitch', '无此字段', '声音类型总览写明不支持 pitch / speakingRate。本 Demo 不发送音高', '可选 -20～+20 半音。提高音高可能「听起来更尖」，官方不当作童声档'],
-    ['SSML prosody pitch', '不走 SSML', 'Chirp 专题页有子集（同步）；与类型总览「不支持 SSML」有冲突，以试听和端点为准', '支持 <prosody pitch>，仍是音高不是年龄'],
+    ['AudioConfig.pitch', '无此字段', '不发送 pitch；当前 Chirp 专题支持 speaking_rate（同步/流式），语速不是年龄', '可选 -20～+20 半音。提高音高可能「听起来更尖」，官方不当作童声档'],
+    ['SSML prosody pitch', '不走 SSML', 'Chirp 专题页列同步 SSML 子集；流式不能 SSML。总览存在不同步，按专题并实测', '支持 <prosody pitch>，仍是音高不是年龄'],
 ]
 FIT_GUIDE = [
     ['你的业务更像…', '优先试', '不要先试', '听哪条样例'],
-    ['播客、有声书、广告口播、要笑声/低语/双人', 'Gemini-TTS（3.1 或 2.5 Pro）', 'Standard / 纯 IVR 声', 'Gemini：有声书、品牌广告、双人小播客'],
+    ['播客、有声书、广告口播、要笑声/低语/双人', 'Gemini-TTS（3.8 Flash GA）', 'Standard / 纯 IVR 声', 'Gemini：有声书、品牌广告、双人小播客'],
     ['智能客服、对话式助手、要流式高保真、不要演戏', 'Chirp 3 HD（可流式）', 'Gemini 提示词（会发挥）', 'Chirp：对话助手；对照 Gemini 客服电话'],
     ['IVR、验证码、日期电话必须读死、400ms 停顿', 'WaveNet 或 Standard + SSML', 'Gemini（只能写进提示词）', 'WaveNet「独有 · 验证码与日期」'],
     ['英语通知 / 客服留言，要 Neural 音质 + SSML', 'Neural2', '普通话 Neural2（官方表无 cmn-CN Neural2）', 'Neural2「行业 · 英语客服」'],
@@ -158,6 +163,12 @@ FIT_GUIDE = [
 ]
 API_OUT_OF_DEMO = [
     ['能力', '业务价值', '为什么网页 Demo 不做', '客户接入文档'],
+    [
+        'Gemini 3.8 扩展声库 / 声音设计 / 混音 / 复刻',
+        '从声库选角色，或创建/复刻专属声音；自定义声为 Preview',
+        '本次更新保留 30 预置声演示，不采集参考/同意录音，不管理 voice_ 资源。',
+        '3.8 声音选项与 Preview 边界\nhttps://docs.cloud.google.com/gemini-enterprise-agent-platform/models/text-to-speech/overview#voice-options',
+    ],
     [
         'Chirp 3 Instant Custom Voice（克隆音色）',
         '用几秒参考音做出「听起来像某个人」的助手声：品牌代言、对内培训角色、熟人声线',
@@ -185,13 +196,13 @@ API_OUT_OF_DEMO = [
     [
         'Studio 实验性双人组',
         '有声书里两个叙述者共用 Studio 音质，比 Gemini 双人更「播音」',
-        '官方仍是 Preview。本页 Studio 只接单人叙述声。要演戏双人请用 Gemini-TTS 页。',
+        '官方标为 Experimental。本页 Studio 只接单人叙述声。要演戏双人请用 Gemini-TTS 页。',
         '声音类型 · Studio\nhttps://docs.cloud.google.com/text-to-speech/docs/voice-types',
     ],
     [
         'voices.list 在线拉全表',
         '生产环境按账号和区域探测此刻能用的声音，避免文档快照过期',
-        '工作台用 2026-09-10 文档快照，保证离线对照稳定。上线请以 voices.list 为准。',
+        '工作台用独立注明核查日期的文档快照。账号/端点实际可用性请以 voices.list 为准。',
         '列出声音\nhttps://cloud.google.com/text-to-speech/docs/list-voices',
     ],
 ]
@@ -201,7 +212,7 @@ def _doc(title, url, why):
     return {'title': title, 'url': url, 'why': why}
 
 
-DOC_VOICES = _doc('支持的声音与语言（全表）', 'https://cloud.google.com/text-to-speech/docs/voices', '本 Demo 用该表 2026-09-10 快照。WaveNet/Neural2/Standard/Studio 按语言筛选全表；Chirp 是 30 短名 × 全部 locale。')
+DOC_VOICES = _doc('支持的声音与语言（全表）', 'https://cloud.google.com/text-to-speech/docs/voices', '本 Demo 使用该表的独立日期快照（见 README 与 API voices_checked）。WaveNet/Neural2/Standard/Studio 按语言筛选全表；Chirp 是 30 短名 × 全部 locale。')
 DOC_SYNTH = _doc('text.synthesize REST', 'https://docs.cloud.google.com/text-to-speech/docs/reference/rest/v1/text/synthesize', '接入系统：input、voice、audioConfig。')
 DOC_CREATE = _doc('创建音频（官方示例）', 'https://cloud.google.com/text-to-speech/docs/create-audio', '含按 name 或 ssmlGender 选声。')
 DOC_PYTHON_TTS = _doc('Cloud TTS Python 客户端', 'https://docs.cloud.google.com/python/docs/reference/texttospeech/latest', 'google-cloud-texttospeech。')
@@ -321,7 +332,7 @@ WORKSPACES = [
         'id': 'gemini', 'nav': 'Gemini-TTS', 'family': 'gemini',
         'eyebrow': 'GEMINI TTS', 'title': '用提示词，给声音演戏。',
         'lead': '自然语言提示、音频标签、双人对话。要毫秒停顿、日期电话读死，请到传统 Cloud 各页。',
-        'provider': 'vertex', 'model': 'gemini-3.1-flash-tts-preview',
+        'provider': 'vertex', 'model': 'gemini-3.8-flash-tts',
         'features': ['dialogue', 'style', 'tags', 'draft', 'stream', 'chunk', 'structured', 'voice_lock'],
         'advantages': ['提示词演戏、音频标签、双人对话是这一页的独有能力。日期/电话/400ms 停顿请到 WaveNet 或 Chirp 页用 SSML。'],
         'age_note': '年龄靠提示词，外加换声：Leda=Youthful，Gacrux=Mature。没有少年/壮年/老年档。',
@@ -329,15 +340,17 @@ WORKSPACES = [
             {'title': '适合', 'body': '播客、有声书、广告口播、教育讲解、要笑声/低语、最多两人对话。'},
             {'title': '不适合', 'body': '验证码必须逐字、日期电话读死、400ms 停顿。那些去 WaveNet。'},
         ],
-        'coverage': '音色：官方 30 个预置短名，本页全部可下拉。另有 3.1 / 2.5 Flash / 2.5 Pro（Gemini API 名带 preview）；Flash-Lite 仅 Vertex/Cloud 且仅单人。',
+        'coverage': '默认 3.8 Flash GA；3.8 Flash-Lite GA 同样支持双人。30 预置声音可选；扩展声库与 Preview 自定义声未接入。Cloud TTS 保留旧模型；Gemini API 旧 Preview 显示弃用提示。',
         'surface': [
-            '单人 / 双人（最多 2）', 'voice_name × 30', '提示词控风格', '行内音频标签', '语言可空（Vertex/Gemini API）',
-            '流式（Gemini API 仅 3.1）', 'Cloud 结构化 dual markup', 'WAV；Cloud 非流式可 MP3/OGG',
+            '单人 / 双人（最多 2）', '30 预置声音（3.8 voice 字段）', '提示词控风格', '行内音频标签', '语言可空（Vertex/Gemini API）',
+            '3.8 流式；旧版按入口区分', 'Cloud 结构化 dual markup', 'WAV；Cloud 非流式可 MP3/OGG',
         ],
         'docs': [
             _doc('Gemini API 语音生成总指南', 'https://ai.google.dev/gemini-api/docs/speech-generation', '测通后接入：单人、双人、声音、标签、流式。'),
             _doc('GenerateContent 语音指南', 'https://ai.google.dev/gemini-api/docs/generate-content/speech-generation', 'Legacy 路径的 speech_config。'),
-            _doc('3.1 Flash TTS 模型页', 'https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-tts-preview', '模型 ID 三入口同名，都带 preview。'),
+            _doc('3.8 GA 与云端调用', 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/text-to-speech/overview', '3.8 不在 Cloud TTS API；云端区域 global / us / eu。'),
+            _doc('3.8 迁移指南', 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/text-to-speech/migration-guide', '元数据、逐回合对话、尖括号标签与 WAV 返回变化。'),
+            _doc('Gemini API 生命周期', 'https://ai.google.dev/gemini-api/docs/deprecations', '按入口核对旧 Preview 的最早停用日期。'),
             _doc('Cloud / Vertex Gemini-TTS', 'https://docs.cloud.google.com/text-to-speech/docs/gemini-tts', '企业 ADC、区域、结构化双人、编码。'),
             _doc('Gen AI Python SDK', 'https://googleapis.github.io/python-genai/', 'google-genai。本 Demo 默认 Vertex+ADC。'),
             _doc('官方 TTS Cookbook', 'https://github.com/google-gemini/cookbook/blob/main/quickstarts/Get_started_TTS.ipynb', '可运行 notebook。'),

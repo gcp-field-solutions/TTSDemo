@@ -1,0 +1,16 @@
+*
+!requirements.txt
+!app.py
+!tts.py
+!catalog.py
+!samples.py
+!README.md
+!learning_guide.md
+!static/
+!static/**
+!docs/
+!docs/**
+!sample_assets/
+!sample_assets/**
+!voice_assets/
+!voice_assets/**

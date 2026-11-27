@@ -65,7 +65,7 @@ def test_split_dialogue_never_breaks_a_turn():
 def test_plan_single_and_dialogue():
     preview = plan(req())
     assert preview['requests'] == 1
-    assert 'TRANSCRIPT:' in preview['prompt']
+    assert 'speech_metadata' in preview['prompt']
     assert 'Synthesize speech' in directions(req())
     dialogue = req(
         mode='dialogue',
@@ -218,7 +218,7 @@ def test_retry_only_before_audio_and_only_transient(monkeypatch):
 def test_sdk_type_construction():
     single = genai_config(req(language='cmn'))
     assert single.response_modalities == ['AUDIO']
-    assert single.speech_config.voice_config.prebuilt_voice_config.voice_name == 'Kore'
+    assert single.speech_config.voice_config.voice == 'Kore'
     assert single.speech_config.language_code == 'cmn'
     two = genai_config(req(mode='dialogue', text='Host: a\nGuest: b'))
     names = [item.speaker for item in two.speech_config.multi_speaker_voice_config.speaker_voice_configs]
@@ -237,7 +237,7 @@ def test_sdk_type_construction():
 
 
 def test_prompt_keeps_transcript_separate():
-    text = prompt(req(style='温柔'), '请朗读。')
+    text = prompt(req(style='温柔', model='gemini-3.1-flash-tts-preview'), '请朗读。')
     assert text.index('TRANSCRIPT:') < text.index('请朗读。')
     assert '温柔' in text
 

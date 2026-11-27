@@ -7,8 +7,7 @@
     .venv/bin/python batch_demo.py cancel batches/返回的任务ID
 
 submit 只提交一次，不轮询。download 只在任务成功后取回 inline 音频。
-有 GOOGLE_CLOUD_PROJECT 时走 Vertex ADC；否则才使用 GEMINI_API_KEY。
-Vertex 的大型任务通常写入 GCS，inline 小样本在 Developer API 上更常见。
+此工具只走 Gemini Developer API（API Key）的 inline Batch，不把 Vertex Batch 与之混用。
 大型 JSONL / 文件结果见：https://ai.google.dev/gemini-api/docs/batch-api
 """
 from __future__ import annotations
@@ -28,20 +27,17 @@ load_dotenv(ROOT / '.env')
 
 def client():
     from google import genai
-    project = (os.getenv('GOOGLE_CLOUD_PROJECT') or '').strip()
-    if project:
-        return genai.Client(vertexai=True, project=project, location=os.getenv('GOOGLE_CLOUD_LOCATION', 'global'))
     key = os.getenv('GEMINI_API_KEY') or os.getenv('GOOGLE_API_KEY')
     if not key:
-        raise SystemExit('缺少 ADC 项目或 API Key。推荐：gcloud auth application-default login，并设置 GOOGLE_CLOUD_PROJECT。')
-    return genai.Client(api_key=key)
+        raise SystemExit('此 inline Batch 示例需要服务端 GEMINI_API_KEY，不支持以 ADC 项目冒充 Developer API。')
+    return genai.Client(api_key=key, http_options={'api_version': 'v1beta', 'timeout': 120000})
 
 
 def load_job(path: Path) -> dict:
     data = json.loads(path.read_text(encoding='utf-8'))
     if not isinstance(data.get('requests'), list) or not data['requests']:
         raise SystemExit('JSON 需要非空的 requests 数组。')
-    data.setdefault('model', 'gemini-3.1-flash-tts-preview')
+    data.setdefault('model', 'gemini-3.8-flash-tts')
     data.setdefault('display_name', 'tts-lab-inline-demo')
     for index, item in enumerate(data['requests'], start=1):
         if not str(item.get('text', '')).strip():
@@ -53,17 +49,13 @@ def load_job(path: Path) -> dict:
 def inlined_requests(job: dict) -> list[dict]:
     result = []
     for item in job['requests']:
-        result.append({
-            'contents': item['text'],
-            'config': {
-                'response_modalities': ['AUDIO'],
-                'speech_config': {
-                    'voice_config': {
-                        'prebuilt_voice_config': {'voice_name': item['voice']}
-                    }
-                },
-            },
-        })
+        from tts import Request, modern_payload, modern_tts
+        request = Request(provider='gemini', api='generate', model=job['model'],
+                          text=item['text'], voice=item['voice'], style=item.get('style', ''))
+        if not modern_tts(request):
+            raise SystemExit('新 Batch 任务请使用 3.8 Flash / Flash-Lite GA；旧任务仍可查询、下载和取消。')
+        payload = modern_payload(request, request.text)
+        result.append({'contents': payload['contents'], 'config': payload['config']})
     return result
 
 

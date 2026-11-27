@@ -27,13 +27,13 @@ def test_home_and_static(client):
     assert 'cellHtml' in js.text
     assert 'function applyDraft' in js.text
     assert 'result.style' in js.text
-    assert '英语表演标签' in js.text
+    assert '英语发声标签' in js.text
     assert 'voice:val(\'voice\',\'Kore\')' in js.text
 
 
 def test_catalog_and_docs(client):
     catalog = client.get('/api/catalog').json()
-    assert catalog['checked'] == '2026-09-10'
+    assert catalog['checked'] == '2026-11-27'
     assert catalog['key_configured'] is False
     assert catalog['default_provider'] == 'vertex'
     assert set(VOICES) <= set(catalog['voices'])
@@ -51,11 +51,11 @@ def test_catalog_and_docs(client):
     assert 'Youthful' in leda['age_hint']
     assert catalog['voice_rules'][0][0] == '分类'
     assert catalog['compare_providers'][0][1] == 'Gemini API'
-    assert catalog['compare_models'][0][1] == '3.1 Flash TTS'
+    assert catalog['compare_models'][0][1] == '3.8 Flash TTS'
     assert catalog['compare_classic'][0][2] == 'Chirp 3: HD'
     assert catalog['why_classic'][1][0].startswith('日期')
     assert catalog['age_control'][1][0].startswith('有没有年龄')
-    assert catalog['fit_guide'][1][1] == 'Gemini-TTS（3.1 或 2.5 Pro）'
+    assert catalog['fit_guide'][1][1] == 'Gemini-TTS（3.8 Flash GA）'
     assert any('Instant Custom Voice' in row[0] for row in catalog['api_out_of_demo'])
     assert catalog['api_out_of_demo'][0] == ['能力', '业务价值', '为什么网页 Demo 不做', '客户接入文档']
     assert not any('Live' in row[0] for row in catalog['api_out_of_demo'][1:])
@@ -88,8 +88,10 @@ def test_preview_ok_and_validation(client):
     ok = client.post('/api/preview', json={'text': '你好。', 'voice': 'Kore', 'voice2': 'Puck'})
     assert ok.status_code == 200
     payload = ok.json()
-    assert payload['requests'] == 1 and 'TRANSCRIPT:' in payload['prompt']
-    assert 'adult female' in payload['prompt']
+    assert payload['requests'] == 1
+    actual = json.loads(payload['prompt'])
+    assert actual['contents'][0]['parts'][0]['text'] == '你好。'
+    assert actual['config']['speech_config']['voice_config']['voice'] == 'Kore'
     conflict = client.post('/api/preview', json={'text': '听好了。', 'voice': 'Kore', 'voice2': 'Puck', 'style': '凶狠，像是一个黑社会头目在逞凶斗狠'})
     assert any('女声读成男声' in item for item in conflict.json()['warnings'])
     bad = client.post('/api/preview', json={'mode': 'dialogue', 'text': '没有角色名', 'voice': 'Kore', 'voice2': 'Puck'})
@@ -146,7 +148,7 @@ def test_draft_without_key(client):
 def test_draft_prompt_asks_for_tags_and_direction():
     from app import Draft, draft_prompt
     text = draft_prompt(Draft(topic='用生活例子解释 TTS', voice='Kore'))
-    assert '[whispers]' in text and 'style' in text and 'scene' in text
+    assert '<sigh>' in text and 'style' in text and 'scene' in text
     assert '成年女性' in text and 'Kore' in text
     dialogue = draft_prompt(Draft(topic='两人聊播客', dialogue=True, voice='Kore', voice2='Puck'))
     assert 'Host:' in dialogue and 'Guest:' in dialogue

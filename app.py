@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from catalog import AGE_CONTROL, API_OUT_OF_DEMO, AUDIO_PROFILES, CHIRP_LOCALES, CLASSIC_PAGE_FAMILIES, CLASSIC_VOICES, COMPARE_CLASSIC, COMPARE_MODELS, COMPARE_PROVIDERS, EXAMPLES, FIT_GUIDE, MODEL_CARDS, MODELS, SSML_TAGS, TAGS, VOICE_PROFILES, VOICE_RULES, VOICES, WHY_CLASSIC, WORKSPACES
+from catalog import CHECKED, MODEL_LABELS, MODERN_MODELS, MODERN_TAGS, VOICES_CHECKED, AGE_CONTROL, API_OUT_OF_DEMO, AUDIO_PROFILES, CHIRP_LOCALES, CLASSIC_PAGE_FAMILIES, CLASSIC_VOICES, COMPARE_CLASSIC, COMPARE_MODELS, COMPARE_PROVIDERS, EXAMPLES, FIT_GUIDE, MODEL_CARDS, MODELS, SSML_TAGS, TAGS, VOICE_PROFILES, VOICE_RULES, VOICES, WHY_CLASSIC, WORKSPACES
 from samples import load_samples
 from tts import Request, UserError, adc_available, audio_chunks, error_payload, genai_client, require_provider_auth, plan
 
@@ -106,12 +106,13 @@ def catalog():
             'classic_voices': CLASSIC_VOICES, 'chirp_locales': CHIRP_LOCALES,
             'classic_page_families': CLASSIC_PAGE_FAMILIES,
             'workspaces': WORKSPACES, 'ssml_tags': SSML_TAGS,
-            'checked': '2026-09-10',
-            'default_provider': 'vertex',
+            'checked': CHECKED, 'voices_checked': VOICES_CHECKED,
+            'model_labels': MODEL_LABELS, 'modern_models': MODERN_MODELS, 'modern_tags': MODERN_TAGS,
+            'default_provider': 'vertex', 'cloud_run': bool(os.getenv('K_SERVICE')),
             'key_configured': bool(os.getenv('GEMINI_API_KEY') or os.getenv('GOOGLE_API_KEY')),
             'project_configured': bool(os.getenv('GOOGLE_CLOUD_PROJECT')),
             'adc_configured': adc_available(),
-            'text_model': os.getenv('TEXT_MODEL', 'gemini-2.5-flash')}
+            'text_model': os.getenv('TEXT_MODEL', 'gemini-3.8-flash')}
 
 
 @app.get('/api/doc/{name}')
@@ -176,7 +177,7 @@ DRAFT_PACES = (
 
 class Draft(BaseModel):
     topic: str = Field(min_length=1, max_length=1000)
-    model: str = Field(default='gemini-2.5-flash', max_length=100)
+    model: str = Field(default='gemini-3.8-flash', max_length=100)
     dialogue: bool = False
     speaker: str = Field(default='Host', pattern='^[A-Za-z0-9]{1,30}$')
     speaker2: str = Field(default='Guest', pattern='^[A-Za-z0-9]{1,30}$')
@@ -201,7 +202,7 @@ def _voice_lock_phrase(name: str) -> str:
 
 
 def draft_prompt(r: Draft) -> str:
-    tags = '、'.join(tag for tag, _label in TAGS)
+    tags = '、'.join(tag for tag, _label in MODERN_TAGS)
     paces = ' / '.join(DRAFT_PACES)
     if r.dialogue:
         layout = (
@@ -217,9 +218,9 @@ def draft_prompt(r: Draft) -> str:
     return (
         '你在为 Google Gemini TTS 起草朗读稿。TTS 只朗读 text 里的台词；'
         '语气、口音、节奏、场景必须分开写到 style / pace / accent / scene，不要写进台词。\n'
-        f'台词里必须使用英语方括号表演标签，从这些里选用：{tags}。'
-        '至少使用 2 个不同标签，放在需要改演法的那一句开头，例如「[whispers] 我告诉你一个秘密。」'
-        '不要写中文标签如 [低语]，不要把导演说明念出来。\n'
+        f'台词里必须使用英语尖括号发声标签，从这些里选用：{tags}。'
+        '至少使用 2 个不同标签，放在需要改演法的那一句开头，例如「<sigh> 我告诉你一个秘密。」'
+        '不要写中文标签如 <低语>；持续低语/激动等写到 style，不要把导演说明念出来。\n'
         f'{layout}\n'
         f'pace 必须恰好是下列之一：{paces}。\n'
         'accent 写成具体口音，中文主题用「标准普通话」。\n'
