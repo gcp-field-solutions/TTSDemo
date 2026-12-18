@@ -168,15 +168,9 @@ FIT_GUIDE = [
 API_OUT_OF_DEMO = [
     ['能力', '业务价值', '为什么网页 Demo 不做', '客户接入文档'],
     [
-        'Gemini 3.8 扩展声库 / 声音设计 / 混音 / 复刻',
-        '从声库选角色，或创建/复刻专属声音；自定义声为 Preview',
-        '本次更新保留 30 预置声演示，不采集参考/同意录音，不管理 voice_ 资源。',
-        '3.8 声音选项与 Preview 边界\nhttps://docs.cloud.google.com/gemini-enterprise-agent-platform/models/text-to-speech/overview#voice-options',
-    ],
-    [
         'Chirp 3 Instant Custom Voice（克隆音色）',
         '用几秒参考音做出「听起来像某个人」的助手声：品牌代言、对内培训角色、熟人声线',
-        '要上传参考录音并拿到 cloning key。不能用预置 30 个短名冒充。教学不便采集客户声纹。',
+        '官方已停止受理新的 Instant Custom Voice 访问申请，建议迁移至 Gemini 3.8 Voices API 的声音复制；本 Demo 在 /voices 提供该新路径。',
         'Chirp 3 Instant Custom Voice\nhttps://docs.cloud.google.com/text-to-speech/docs/chirp3-instant-custom-voice',
     ],
     [
@@ -344,7 +338,7 @@ WORKSPACES = [
             {'title': '适合', 'body': '播客、有声书、广告口播、教育讲解、要笑声/低语、最多两人对话。'},
             {'title': '不适合', 'body': '验证码必须逐字、日期电话读死、400ms 停顿。那些去 WaveNet。'},
         ],
-        'coverage': '默认 3.8 Flash GA；3.8 Flash-Lite GA 同样支持双人。30 预置声音可选；扩展声库与 Preview 自定义声未接入。Cloud TTS 保留旧模型；Gemini API 旧 Preview 显示弃用提示。',
+        'coverage': '默认 3.8 Flash GA；3.8 Flash-Lite GA 同样支持双人。30 预置声音可选；扩展声库与 Preview 自定义声在 /voices 独立工作台。Cloud TTS 保留旧模型；Gemini API 旧 Preview 显示弃用提示。',
         'surface': [
             '单人 / 双人（最多 2）', '30 预置声音（3.8 voice 字段）', '提示词控风格', '行内音频标签', '语言可空（Vertex/Gemini API）',
             '3.8 流式；旧版按入口区分', 'Cloud 结构化 dual markup', 'WAV；Cloud 非流式可 MP3/OGG',

@@ -12,7 +12,7 @@
 | Gemini API 3.8 使用 v1beta；主指南展示 Interactions，模型页也说明 GenerateContent schema | [3.8 模型页](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash-tts)、[语音总指南](https://ai.google.dev/gemini-api/docs/speech-generation) | 网页默认 Interactions；云端 GenerateContent；SDK 2.34.0 |
 | 旧 Gemini API 2.5 / 3.1 TTS Preview 已弃用，表中最早停用日期 2027-01-30 | [生命周期表](https://ai.google.dev/gemini-api/docs/deprecations) | 旧兼容选项标注弃用，不作默认；不声称 Cloud 2.5 GA 停用 |
 | 3.8 Flash-Lite 也支持双人 | [云端 Flash-Lite 模型页](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-8-flash-lite-tts) | 双人校验不再按名称包含 lite 一刀切 |
-| 扩展声库、设计/混音/复刻已存在；云端自定义声为 Preview | [声音选项](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/text-to-speech/overview#voice-options) | 网页仍提供 30 预置声；其余明确为未接入 |
+| 扩展声库、设计/混音/复刻已存在；云端自定义声为 Preview | [声音选项](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/text-to-speech/overview#voice-options) | 声音工作室已接入扩展声库、设计、混音及本人授权复刻 |
 | 3.8 Gemini API 模型支持 Batch，Batch 仍用 GenerateContent | [模型支持表](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash-tts)、[Batch 指南](https://ai.google.dev/gemini-api/docs/batch-api) | CLI 默认 3.8，使用 Developer API inline；未把它混作 Vertex Batch |
 | 旧写稿模型 2.5 Flash 有退役/自动路由计划 | [Gemini 生命周期表](https://ai.google.dev/gemini-api/docs/deprecations) | 独立写稿默认改为 3.8 Flash，可在设置覆盖 |
 
@@ -49,7 +49,7 @@
 | [设备补偿](https://cloud.google.com/text-to-speech/docs/audio-profiles) | 耳机、电话与扬声器均衡，不是换人 |
 | [text.synthesize REST](https://docs.cloud.google.com/text-to-speech/docs/reference/rest/v1/text/synthesize) | 通用请求/响应 schema，Cloud 3.8 不可套用 |
 | [Cloud Python SDK](https://docs.cloud.google.com/python/docs/reference/texttospeech/latest) | SynthesisInput、StreamingAudioConfig 等实际类型 |
-| [Chirp Instant Custom Voice](https://docs.cloud.google.com/text-to-speech/docs/chirp3-instant-custom-voice) | 另一条音色复刻路线，网页未接入 |
+| [Chirp Instant Custom Voice](https://docs.cloud.google.com/text-to-speech/docs/chirp3-instant-custom-voice) | 已停止接受新的访问申请；官方建议使用 Gemini 3.8 声音复刻，见声音工作室 |
 | [长音频](https://cloud.google.com/text-to-speech/docs/create-audio-text-long-audio-synthesis) | 异步写 GCS，不同于工作台分段 |
 | [双向流式](https://cloud.google.com/text-to-speech/docs/create-audio-text-streaming) | 边送文字边收音频；网页一次提交整段，再流式接收 |
 
@@ -78,3 +78,21 @@
 voices.list 才能查询当前项目/端点的声音可用性；文档快照不会探测账号。刷新快照脚本为 `scripts/refresh_voices.py`，解析数量异常时拒绝覆盖。维护时先查模型页、接口、迁移和生命周期，再更新测试、示例与 UI；真实联调和模拟测试分别记录于 `docs/validation.md`。
 
 本轮模型阶段、退役日期及平台边界见 [模型生命周期核查表](model-lifecycle.md)（2026-12-18）。
+
+## 新增：声音库与原创声音工作台（2026-12-18）
+
+顶栏「声音库与设计」进入 `/voices`，沿用服务端 ADC 与 global，无新增 API Key。
+
+| 新能力 | 操作 | 状态与边界 |
+| --- | --- | --- |
+| 扩展声库 | 搜索、分页 → 选声音 → 用自定义台词朗读 | 30 预置与 2000+ 扩展声音；使用 3.8 Flash / Flash-Lite GA |
+| 声音设计 | 输入原创声音特征 → 预览 → 创建 | Voices API Preview，返回持久 voice_ ID 和可下载试听 WAV |
+| 声音混音 | 选基础声音 → 以它为基础混音 → 描述变化 | Preview；创建新声音，基础声音保留 |
+| 本人声音复制 | 本人成年声音参考 + 官方授权声明录音 → 明确同意 → 创建 | Preview；WAV/24 kHz/mono/PCM16，参考 60–180 秒、授权最多 90 秒；云端校验声明 |
+| 管理与复用 | 切「本浏览器创建的声音」→ 朗读、再混音或确认删除 | 按 HttpOnly Cookie 工作台过滤；自定义声仅 global，官方最长保存至最后合成后 365 天 |
+
+基础模型 GA 不代表声音设计/混音/复制 GA。复制链路有真实录音与授权前提，本次没有采集或伪造任何真实人物授权录音，未声称完成真人复刻验收。旧 Chirp 3 Instant Custom Voice 已停止新访问申请，官方建议使用 Gemini 3.8 声音复制，本次按此新路径接入。原来的朗读、双人、流式、长文工作台保留；新声音管理页提供单声自定义台词试听。
+
+所有付费创建均不自动重试；创建通信中断先刷新我的声音。试听支持暂停、保存 WAV，刷新后的云端声音可继续使用；清理浏览器 Cookie 会失去此工作台的管理入口，仍可由项目管理员通过官方工具管理。不会把整个项目其他用户的自定义声音显示到本工作台。
+
+官方资料：[声音选项与扩展声库](https://docs.cloud.google.com/gemini/platform/models/text-to-speech)、[设计](https://docs.cloud.google.com/gemini/platform/models/text-to-speech/voice-design)、[混音](https://docs.cloud.google.com/gemini/platform/models/text-to-speech/voice-remixing)、[本人声音复制与授权声明](https://docs.cloud.google.com/gemini/platform/models/text-to-speech/voice-replication)。产品内 `/voices#guide` 有分组解读。

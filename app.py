@@ -67,6 +67,8 @@ def same_origin(origin: str, request: WebRequest) -> bool:
 
 app = FastAPI(title='Gemini 声音实验室', description='Python SDK · 本地教学 Demo')
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts())
+from voice_studio import router as voice_router
+app.include_router(voice_router)
 app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
 generation_lock = threading.Lock()
 
@@ -80,7 +82,7 @@ async def local_only(request: WebRequest, call_next):
         if request.headers.get('content-type', '').split(';')[0] != 'application/json':
             return JSONResponse({'detail': '需要 JSON 请求。'}, status_code=415)
         body = await request.body()
-        if len(body) > 200000: return JSONResponse({'detail': '请求过大。'}, status_code=413)
+        if len(body) > (20_000_000 if request.url.path.startswith('/api/voices') else 200000): return JSONResponse({'detail': '请求过大。'}, status_code=413)
     response = await call_next(request)
     response.headers['Cache-Control'] = 'no-store'
     response.headers['X-Content-Type-Options'] = 'nosniff'
@@ -99,6 +101,10 @@ def model_lifecycle_page():
 
 @app.get('/')
 def home(): return FileResponse(ROOT / 'static' / 'index.html')
+
+
+@app.get('/voices', include_in_schema=False)
+def voice_page(): return FileResponse(ROOT / 'static' / 'voices.html')
 
 
 @app.get('/api/catalog')

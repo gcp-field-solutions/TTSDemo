@@ -57,7 +57,7 @@ Windows 使用 `py -m venv .venv`，后续把 `.venv/bin/python` 换成 `.venv\S
 - 顶栏六个引擎工作台；`sample_assets` 内约 90 条场景按引擎过滤。「女声也可以凶」演示先选声再写表演，提示词控制并不确定。
 - Gemini：单人/双人、30 个预置声音、表演指令、标签、文本导入、独立文字模型写稿、请求预览与配置导出。
 - 女声/男声来自声音表分类，**没有 gender 字段**；少年 / 壮年 / 老年不是官方枚举。Leda / Gacrux 的 Youthful / Mature 是声音风格。
-- 3.8 另有扩展声库和声音设计/混音/复刻（后者 Preview）；**本 Demo 未接入**。不再将未接入写成 API 不支持。
+- 3.8 扩展声库和声音设计/混音/复刻已接入独立 `/voices` 工作台（自定义声为 Preview）。不再将未接入写成 API 不支持。
 - 传统声音：按语言筛选完整文档快照；SSML、语速及支持的音高/设备补偿；Chirp SSML 仅同步子集，pitch 不发送。Studio 双人是 Experimental，网页仅单人。
 - 各引擎支持长文分段，预览显示请求数；分段是逐次请求，可能增加费用与接缝差异，不等同 Batch API。
 - 流式接收、播放/停止、成品试听和下载。浏览器限制自动播放时可点成品播放器。Cloud MP3 / OGG 仅非流式、非分段；其余下载 WAV。
@@ -119,3 +119,21 @@ gcloud run services update-traffic "$SERVICE" --project "$PROJECT_ID" --region "
 ```
 
 不会自动创建第二次任务或无限轮询。[官方 Batch 指南](https://ai.google.dev/gemini-api/docs/batch-api) · [3.8 模型支持表](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash-tts)
+
+## 新增：声音库与原创声音工作台（2026-12-18）
+
+顶栏「声音库与设计」进入 `/voices`，沿用服务端 ADC 与 global，无新增 API Key。
+
+| 新能力 | 操作 | 状态与边界 |
+| --- | --- | --- |
+| 扩展声库 | 搜索、分页 → 选声音 → 用自定义台词朗读 | 30 预置与 2000+ 扩展声音；使用 3.8 Flash / Flash-Lite GA |
+| 声音设计 | 输入原创声音特征 → 预览 → 创建 | Voices API Preview，返回持久 voice_ ID 和可下载试听 WAV |
+| 声音混音 | 选基础声音 → 以它为基础混音 → 描述变化 | Preview；创建新声音，基础声音保留 |
+| 本人声音复制 | 本人成年声音参考 + 官方授权声明录音 → 明确同意 → 创建 | Preview；WAV/24 kHz/mono/PCM16，参考 60–180 秒、授权最多 90 秒；云端校验声明 |
+| 管理与复用 | 切「本浏览器创建的声音」→ 朗读、再混音或确认删除 | 按 HttpOnly Cookie 工作台过滤；自定义声仅 global，官方最长保存至最后合成后 365 天 |
+
+基础模型 GA 不代表声音设计/混音/复制 GA。复制链路有真实录音与授权前提，本次没有采集或伪造任何真实人物授权录音，未声称完成真人复刻验收。旧 Chirp 3 Instant Custom Voice 已停止新访问申请，官方建议使用 Gemini 3.8 声音复制，本次按此新路径接入。原来的朗读、双人、流式、长文工作台保留；新声音管理页提供单声自定义台词试听。
+
+所有付费创建均不自动重试；创建通信中断先刷新我的声音。试听支持暂停、保存 WAV，刷新后的云端声音可继续使用；清理浏览器 Cookie 会失去此工作台的管理入口，仍可由项目管理员通过官方工具管理。不会把整个项目其他用户的自定义声音显示到本工作台。
+
+官方资料：[声音选项与扩展声库](https://docs.cloud.google.com/gemini/platform/models/text-to-speech)、[设计](https://docs.cloud.google.com/gemini/platform/models/text-to-speech/voice-design)、[混音](https://docs.cloud.google.com/gemini/platform/models/text-to-speech/voice-remixing)、[本人声音复制与授权声明](https://docs.cloud.google.com/gemini/platform/models/text-to-speech/voice-replication)。产品内 `/voices#guide` 有分组解读。

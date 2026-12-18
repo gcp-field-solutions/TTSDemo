@@ -31,7 +31,7 @@
 
 - 不是 Live API：本 Demo 是写稿后合成，不是实时麦克风对话或原生音频理解。
 - 少年/壮年/老年没有独立枚举。Leda 的 Youthful、Gacrux 的 Mature 是风格词。传统声音可换 A/B/C/D，不能声称 AudioConfig.pitch 是官方童声档。
-- 30 个预置声是本 Demo 范围；3.8 另有扩展声库，声音设计、混音和声音克隆/复刻是 Preview。网页未接入参考音频、同意音频与自定义声管理，**不能说 Gemini API 完全不支持克隆**。
+- 基础页面保留 30 个预置声；新增声音工作室接入扩展声库、声音设计、混音及声音克隆（本人授权复刻）。Voices API 与自定义声音能力为 Preview；复刻需同一成年本人的参考录音和官方同意脚本录音，不能用合成音频代替。
 - 不保证逐字无误、标签每次成功、跨段声线绝对一致或随机生成可复现。下载后仍需核对完整性。
 - 不保存持久历史、不跨刷新恢复任务；下载是保留作品的方式。
 - 网页 Demo 故意没接：扩展/自定义声音、异步长音频写 GCS、Studio Experimental 双人和完整双向文本流。各能力官方入口在「入门指南」的范围表中。
@@ -95,3 +95,21 @@ Chirp 3 HD 是高保真 Cloud 语音，不是“被淘汰的 Gemini”。WaveNet
 4. 传统六页按各自声音与语言试样例；MP3/OGG 导出为真实文件。
 5. 打开官方资料再返回，输入仍在；手机窄屏可以操作模型、试听与下载。
 6. 缺凭据/上游失败明确报错；自动测试只代表模拟链路，不代表真实账号验证。
+
+## 新增：声音库与原创声音工作台（2026-12-18）
+
+顶栏「声音库与设计」进入 `/voices`，沿用服务端 ADC 与 global，无新增 API Key。
+
+| 新能力 | 操作 | 状态与边界 |
+| --- | --- | --- |
+| 扩展声库 | 搜索、分页 → 选声音 → 用自定义台词朗读 | 30 预置与 2000+ 扩展声音；使用 3.8 Flash / Flash-Lite GA |
+| 声音设计 | 输入原创声音特征 → 预览 → 创建 | Voices API Preview，返回持久 voice_ ID 和可下载试听 WAV |
+| 声音混音 | 选基础声音 → 以它为基础混音 → 描述变化 | Preview；创建新声音，基础声音保留 |
+| 本人声音复制 | 本人成年声音参考 + 官方授权声明录音 → 明确同意 → 创建 | Preview；WAV/24 kHz/mono/PCM16，参考 60–180 秒、授权最多 90 秒；云端校验声明 |
+| 管理与复用 | 切「本浏览器创建的声音」→ 朗读、再混音或确认删除 | 按 HttpOnly Cookie 工作台过滤；自定义声仅 global，官方最长保存至最后合成后 365 天 |
+
+基础模型 GA 不代表声音设计/混音/复制 GA。复制链路有真实录音与授权前提，本次没有采集或伪造任何真实人物授权录音，未声称完成真人复刻验收。旧 Chirp 3 Instant Custom Voice 已停止新访问申请，官方建议使用 Gemini 3.8 声音复制，本次按此新路径接入。原来的朗读、双人、流式、长文工作台保留；新声音管理页提供单声自定义台词试听。
+
+所有付费创建均不自动重试；创建通信中断先刷新我的声音。试听支持暂停、保存 WAV，刷新后的云端声音可继续使用；清理浏览器 Cookie 会失去此工作台的管理入口，仍可由项目管理员通过官方工具管理。不会把整个项目其他用户的自定义声音显示到本工作台。
+
+官方资料：[声音选项与扩展声库](https://docs.cloud.google.com/gemini/platform/models/text-to-speech)、[设计](https://docs.cloud.google.com/gemini/platform/models/text-to-speech/voice-design)、[混音](https://docs.cloud.google.com/gemini/platform/models/text-to-speech/voice-remixing)、[本人声音复制与授权声明](https://docs.cloud.google.com/gemini/platform/models/text-to-speech/voice-replication)。产品内 `/voices#guide` 有分组解读。
