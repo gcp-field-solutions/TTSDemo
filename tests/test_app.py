@@ -33,7 +33,7 @@ def test_home_and_static(client):
 
 def test_catalog_and_docs(client):
     catalog = client.get('/api/catalog').json()
-    assert catalog['checked'] == '2026-11-27'
+    assert catalog['checked'] == '2026-12-18'
     assert catalog['key_configured'] is False
     assert catalog['default_provider'] == 'vertex'
     assert set(VOICES) <= set(catalog['voices'])

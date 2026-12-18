@@ -1,8 +1,10 @@
 # Gemini 声音实验室
 
+模型 GA/Preview 状态、官方下架日期与迁移建议：[生命周期核查表](docs/model-lifecycle.md)。运行中的 Demo 顶栏可打开“模型状态与下架”(`/models`)。核查日期：2026-12-18。
+
 中文 Web Demo：用 Gemini-TTS 演示表演、双人对话与流式语音；用 Chirp 3 HD、WaveNet、Neural2、Standard、Studio 对照 Cloud Text-to-Speech 的能力。前端无需 Node.js，服务端使用官方 Python SDK。
 
-模型与接口核查：**2026-11-27**。声音表另有独立核查日期，见 `voice_assets/cloud_voices.json`。本项目不是 Google 官方产品。[学习指南](learning_guide.md) · [官方资料与生命周期](docs/official_sources.md)
+模型与接口核查：**2026-12-18**。声音表另有独立核查日期，见 `voice_assets/cloud_voices.json`。本项目不是 Google 官方产品。[学习指南](learning_guide.md) · [官方资料与生命周期](docs/official_sources.md)
 
 ## 模型与入口：先选对接口
 
@@ -13,7 +15,7 @@
 | Cloud TTS · Gemini | `gemini-2.5-flash-tts` / `gemini-2.5-pro-tts`，GA | google-cloud-texttospeech，ADC | **不支持 3.8**；3.1 / 2.5 Lite 仍为 Preview |
 | 传统 Cloud TTS | Chirp 3 HD / WaveNet / Neural2 / Standard / Studio | google-cloud-texttospeech，ADC | 单独分页，按声音名、语言和 SSML 控制 |
 
-Gemini API 的旧 2.5 / 3.1 TTS Preview 已弃用，官方生命周期表列出的最早停用日期为 **2026-12-18**。工作台保留兼容选项并明确标注，不作为默认。**不能把 Gemini API 的停用日期套用于 Cloud TTS / Agent Platform。** 各入口的模型列表不能互换；不会自动换服务商或降级模型。
+Gemini API 的旧 2.5 / 3.1 TTS Preview 已弃用，官方生命周期表列出的最早停用日期为 **2027-01-30**。工作台保留兼容选项并明确标注，不作为默认。**不能把 Gemini API 的停用日期套用于 Cloud TTS / Agent Platform。** 各入口的模型列表不能互换；不会自动换服务商或降级模型。
 
 3.8 的正文是原文台词，表演指令通过 `speech_metadata.style` 发送；双人每个回合独立发送，并带 `speech_metadata.speaker`。3.8 Flash-Lite **同样支持双人**，只有旧 2.5 Flash-Lite 被本 Demo 限定单人。发声/停顿用 `<laugh>`、`<sigh>`、`<short pause>`；持续低语、激动、语速等写在表演框。旧版仍用方括号标签和 TRANSCRIPT 提示分隔。
 

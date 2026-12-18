@@ -1,4 +1,4 @@
-"""Official model snapshot, checked 2026-11-27; voice date is stored separately. No credentials here.
+"""Official model snapshot, checked 2026-12-18; voice date is stored separately. No credentials here.
 
 Gender is the Cloud Gemini-TTS voice table (Male/Female), not an API field.
 Age bands (child/adult/elder) are NOT official enums.
@@ -62,23 +62,27 @@ MODELS = {
     'cloud': ['gemini-2.5-flash-tts', 'gemini-2.5-pro-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-lite-preview-tts'],
     'classic': ['chirp3-hd', 'wavenet', 'neural2', 'standard', 'studio'],
 }
-CHECKED = '2026-11-27'
+CHECKED = '2026-12-18'
 MODERN_MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts']
 MODERN_TAGS = [('<laugh>', '笑声'), ('<sigh>', '叹气'), ('<gasp>', '倒吸气'), ('<cough>', '咳嗽'), ('<breath>', '呼吸'), ('<short pause>', '短停顿')]
 MODEL_LABELS = {provider: {
     name: name + (' · GA' if name in MODERN_MODELS or 'preview' not in name else ' · Preview')
     for name in names
 } for provider, names in MODELS.items()}
-MODEL_LABELS['gemini'].update({name: name + ' · 已弃用，最早 12/18 停用' for name in MODELS['gemini'] if name not in MODERN_MODELS})
+MODEL_LABELS['gemini'].update({name: name + ' · 已弃用，最早 2027/01/30 停用' for name in MODELS['gemini'] if name not in MODERN_MODELS})
+for provider in ('cloud', 'vertex'):
+    for model, date in [('gemini-3.1-flash-tts-preview','2027-02-28'), ('gemini-2.5-flash-lite-preview-tts','2027-01-28'), ('gemini-2.5-flash-tts','2027-06-15'), ('gemini-2.5-pro-tts','2027-06-15')]:
+        MODEL_LABELS[provider][model] = model + ' · ' + ('Preview' if 'preview' in model else 'GA') + ' · 退役 ' + date
+
 MODEL_CARDS = {
     'gemini-3.8-flash-tts': '3.8 Flash TTS · GA：高保真与表演；单人/双人、流式。云端 ADC 使用 Agent Platform GenerateContent（global/us/eu）；Gemini API 使用 Interactions。Cloud TTS 接口不支持。',
     'gemini-3.8-flash-lite-tts': '3.8 Flash-Lite TTS · GA：更低延迟与成本；同样支持单人/双人及流式，不能套用旧 2.5 Lite 的单人限制。云端 global/us/eu；Cloud TTS 接口不支持。',
-    'gemini-3.1-flash-tts-preview': '3.1 Flash TTS · 旧 Preview：建议迁移 3.8 GA。Gemini API 已弃用，最早 2026-12-18 停用；此日期不代表 Cloud 接口停用。',
-    'gemini-2.5-flash-preview-tts': '2.5 Flash Preview TTS（仅 Gemini API 名）：已弃用，最早 2026-12-18 停用。请选择 3.8 GA。旧模型不支持流式。',
-    'gemini-2.5-pro-preview-tts': '2.5 Pro Preview TTS（仅 Gemini API 名）：已弃用，最早 2026-12-18 停用。请选择 3.8 GA。旧模型不支持流式。',
-    'gemini-2.5-flash-tts': '2.5 Flash TTS（Cloud / Vertex 名）：可流式（视区域）。单人+双人。不要把带 preview 的 Gemini API 名填到这里。',
-    'gemini-2.5-pro-tts': '2.5 Pro TTS（Cloud / Vertex 名）：偏质量。可流式（视区域）。单人+双人。',
-    'gemini-2.5-flash-lite-preview-tts': '2.5 Flash-Lite Preview：只要单人。仅 Cloud / Vertex。',
+    'gemini-3.1-flash-tts-preview': '3.1 Flash TTS · 旧 Preview：建议迁移 3.8 GA。Gemini API 已弃用，最早 2027-01-30 停用；Cloud 同名模型另于 2027-02-28 退役。',
+    'gemini-2.5-flash-preview-tts': '2.5 Flash Preview TTS（仅 Gemini API 名）：已弃用，最早 2027-01-30 停用。请选择 3.8 GA。旧模型不支持流式。',
+    'gemini-2.5-pro-preview-tts': '2.5 Pro Preview TTS（仅 Gemini API 名）：已弃用，最早 2027-01-30 停用。请选择 3.8 GA。旧模型不支持流式。',
+    'gemini-2.5-flash-tts': '2.5 Flash TTS（Cloud / Vertex 名）· GA，2027-06-15 退役：可流式（视区域）。单人+双人。不要把带 preview 的 Gemini API 名填到这里。',
+    'gemini-2.5-pro-tts': '2.5 Pro TTS（Cloud / Vertex 名）· GA，2027-06-15 退役：偏质量。可流式（视区域）。单人+双人。',
+    'gemini-2.5-flash-lite-preview-tts': '2.5 Flash-Lite Preview · 2027-01-28 退役：只要单人。仅 Cloud / Vertex。',
     'chirp3-hd': 'Chirp 3: HD：传统 Cloud TTS，不是 Gemini-TTS。声音名是 locale-Chirp3-HD-Kore。可流式；SSML 仅非流式且标签是子集。',
     'wavenet': 'WaveNet：传统 Cloud TTS。用 SSML 控停顿/语速/读法，不是 Gemini 提示词。不能流式。',
     'neural2': 'Neural2：传统 Cloud TTS，支持 SSML。不能流式。',
@@ -94,7 +98,7 @@ COMPARE_PROVIDERS = [
     ['3.8 表演与双人', 'speech_metadata，逐回合文本', 'speech_metadata，逐回合 part', '旧 prompt / multi_speaker_markup'],
     ['流式', '3.8 / 3.1 支持；2.5 不支持', '3.8 支持；旧版视区域', '旧版视模型/区域'],
     ['下载', 'WAV（服务端统一解包为 PCM 再封装）', '同左', 'WAV / MP3 / OGG（后两者非流式、非分段）'],
-    ['旧 2.5 / 3.1', '已弃用，最早 2026-12-18 停用', '按 Cloud 生命周期单独核查', '2.5 Flash/Pro GA；3.1 / 2.5 Lite Preview'],
+    ['旧 2.5 / 3.1', '已弃用，最早 2027-01-30 停用', '按 Cloud 生命周期单独核查', '2.5 Flash/Pro GA；3.1 / 2.5 Lite Preview'],
     ['声音', '本 Demo 提供 30 预置声；另有扩展声库', '同左；设计/混音/复刻为 Preview，网页未接', '按模型声音表'],
 ]
 COMPARE_CLASSIC = [

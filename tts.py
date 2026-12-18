@@ -272,7 +272,7 @@ def plan(r: Request) -> dict:
         if modern_tts(r):
             warnings.append('3.8：正文按原文朗读；表演指令通过 speech_metadata 发送，双人按回合发送。行内发声标签用 <laugh> / <sigh>，持续语气写到表演框。')
         elif r.provider == 'gemini':
-            warnings.append('旧 Gemini API TTS Preview 已弃用；官方最早停用日期为 2026-12-18。建议显式选择 3.8 GA 并使用 Interactions。此日期不套用于 Cloud TTS 模型。')
+            warnings.append('旧 Gemini API TTS Preview 已弃用；官方最早停用日期为 2027-01-30。建议显式选择 3.8 GA 并使用 Interactions。此日期不套用于 Cloud TTS 模型。')
     else:
         warnings.append('这是传统 Cloud TTS，不是 Gemini-TTS。提示词不会被当成导演阐述；请用 SSML 或 speaking_rate。')
         if r.model == 'chirp3-hd':

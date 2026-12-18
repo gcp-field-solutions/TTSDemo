@@ -1,6 +1,6 @@
 # Gemini TTS 官方参考资料索引
 
-模型、接口与生命周期核查：**2026-11-27**；传统声音表通过当前官方 HTML 独立刷新。只采用 Google 官方模型页、迁移指南与 SDK。页面之间存在差异时保留入口和日期，不根据搜索摘要宣布模型停用，不把一个入口的生命周期套到另一个入口。
+模型、接口与生命周期核查：**2026-12-18**；传统声音表通过当前官方 HTML 独立刷新。只采用 Google 官方模型页、迁移指南与 SDK。页面之间存在差异时保留入口和日期，不根据搜索摘要宣布模型停用，不把一个入口的生命周期套到另一个入口。
 
 ## 本次必须知道的变化
 
@@ -10,7 +10,7 @@
 | Cloud Text-to-Speech API 不提供 3.8 | [Cloud Gemini-TTS](https://docs.cloud.google.com/text-to-speech/docs/gemini-tts) | Cloud 下拉只保留该接口的 2.5 / 3.1 模型 |
 | 不能只替换模型字符串 | [云端迁移指南](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/text-to-speech/migration-guide) | 风格走 speech_metadata，双人逐回合，发声尖括号，非流式 WAV 解包 |
 | Gemini API 3.8 使用 v1beta；主指南展示 Interactions，模型页也说明 GenerateContent schema | [3.8 模型页](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash-tts)、[语音总指南](https://ai.google.dev/gemini-api/docs/speech-generation) | 网页默认 Interactions；云端 GenerateContent；SDK 2.34.0 |
-| 旧 Gemini API 2.5 / 3.1 TTS Preview 已弃用，表中最早停用日期 2026-12-18 | [生命周期表](https://ai.google.dev/gemini-api/docs/deprecations) | 旧兼容选项标注弃用，不作默认；不声称 Cloud 2.5 GA 停用 |
+| 旧 Gemini API 2.5 / 3.1 TTS Preview 已弃用，表中最早停用日期 2027-01-30 | [生命周期表](https://ai.google.dev/gemini-api/docs/deprecations) | 旧兼容选项标注弃用，不作默认；不声称 Cloud 2.5 GA 停用 |
 | 3.8 Flash-Lite 也支持双人 | [云端 Flash-Lite 模型页](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-8-flash-lite-tts) | 双人校验不再按名称包含 lite 一刀切 |
 | 扩展声库、设计/混音/复刻已存在；云端自定义声为 Preview | [声音选项](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/text-to-speech/overview#voice-options) | 网页仍提供 30 预置声；其余明确为未接入 |
 | 3.8 Gemini API 模型支持 Batch，Batch 仍用 GenerateContent | [模型支持表](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash-tts)、[Batch 指南](https://ai.google.dev/gemini-api/docs/batch-api) | CLI 默认 3.8，使用 Developer API inline；未把它混作 Vertex Batch |
@@ -73,6 +73,8 @@
 
 [Live API](https://ai.google.dev/gemini-api/docs/live-api) 用于实时会话；[音频理解](https://ai.google.dev/gemini-api/docs/audio) 处理输入音频。它们与文本朗读不同，本 Demo 未把它们合并成一个接口。
 
-官方页面可能对语言数量、发布日期和旧模型状态出现不同步。本 Demo 不承诺统一的“所有模型语言数”，以各入口实际语言表为准；2026-11-27 的当前生命周期表列最早 2026-12-18，不使用搜索摘要中的较早日期来断言服务已停用。GA 模型不代表所有附属声音 API 或 SDK API 版本都为 GA。
+官方页面可能对语言数量、发布日期和旧模型状态出现不同步。本 Demo 不承诺统一的“所有模型语言数”，以各入口实际语言表为准；2026-12-18 的当前生命周期表列最早 2027-01-30，不使用搜索摘要中的较早日期来断言服务已停用。GA 模型不代表所有附属声音 API 或 SDK API 版本都为 GA。
 
 voices.list 才能查询当前项目/端点的声音可用性；文档快照不会探测账号。刷新快照脚本为 `scripts/refresh_voices.py`，解析数量异常时拒绝覆盖。维护时先查模型页、接口、迁移和生命周期，再更新测试、示例与 UI；真实联调和模拟测试分别记录于 `docs/validation.md`。
+
+本轮模型阶段、退役日期及平台边界见 [模型生命周期核查表](model-lifecycle.md)（2026-12-18）。

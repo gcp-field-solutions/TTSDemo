@@ -1,6 +1,6 @@
 # Gemini 与 Cloud TTS：从听到声音，到讲清能力
 
-资料核查日期：2026-11-27。先按 [README](README.md) 启动；依据见 [官方资料](docs/official_sources.md)。这里区分“API 能力”“本 Demo 已接入”和“你的项目真实可用”，不把模型列表当成账号探测。
+资料核查日期：2026-12-18。先按 [README](README.md) 启动；依据见 [官方资料](docs/official_sources.md)。这里区分“API 能力”“本 Demo 已接入”和“你的项目真实可用”，不把模型列表当成账号探测。
 
 ## 1. 第一次演示：三个样例
 
@@ -48,7 +48,7 @@
 | 3.8 双人 | 逐条 content + speaker 元数据 | 逐回合 part + speaker 元数据 | 旧自由文本 / multi_speaker_markup |
 | 旧 2.5 模型名 | 带 `-preview-tts` | 旧 Cloud 名称不带 preview（Lite 除外） | 2.5 Flash/Pro GA；Lite Preview |
 
-Gemini API 旧 2.5 / 3.1 TTS Preview 已弃用，生命周期表最早停用日期 **2026-12-18**。这不等于 Cloud 2.5 GA 已被停用。界面默认是 3.8 GA，保留旧兼容选项并标注状态。3.1 与 Cloud 2.5 Lite 仍是 Preview。不要因列表出现就承诺账号/区域支持。
+Gemini API 旧 2.5 / 3.1 TTS Preview 已弃用，生命周期表最早停用日期 **2027-01-30**。这不等于 Cloud 2.5 GA 已被停用。界面默认是 3.8 GA，保留旧兼容选项并标注状态。3.1 与 Cloud 2.5 Lite 仍是 Preview。不要因列表出现就承诺账号/区域支持。
 
 Cloud Run 部署区域与模型 location 不同。服务跑在 us-central1 时，3.8 模型仍需选 global/us/eu。Cloud TTS endpoint 也不同，不能把 aiplatform 域名填进 texttospeech 配置。
 

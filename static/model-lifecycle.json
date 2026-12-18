@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-12-18",
+  "project": "TTSDemo",
+  "models": [
+    {
+      "id": "gemini-3.8-flash-tts",
+      "api": "Gemini platform / Vertex · ADC",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "默认推荐。模型 GA；声音设计、重混与复制仍为 Preview。Cloud TTS API 不支持 3.8。",
+      "sources": [
+        "https://docs.cloud.google.com/gemini/platform/models/text-to-speech"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "gemini-3.8-flash-tts",
+      "api": "Gemini Developer API · API Key",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "独立生命周期；不能把 Developer API 日期套给 Cloud。",
+      "sources": [
+        "https://ai.google.dev/gemini-api/docs/deprecations"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "gemini-3.8-flash-lite-tts",
+      "api": "Gemini platform / Vertex · ADC",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "默认推荐。模型 GA；声音设计、重混与复制仍为 Preview。Cloud TTS API 不支持 3.8。",
+      "sources": [
+        "https://docs.cloud.google.com/gemini/platform/models/text-to-speech"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "gemini-3.8-flash-lite-tts",
+      "api": "Gemini Developer API · API Key",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "独立生命周期；不能把 Developer API 日期套给 Cloud。",
+      "sources": [
+        "https://ai.google.dev/gemini-api/docs/deprecations"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "gemini-3.1-flash-tts-preview",
+      "api": "Gemini Developer API · API Key",
+      "stage": "Preview",
+      "status": "deprecated",
+      "retirement_date": "2027-01-30",
+      "retirement_kind": "not_before",
+      "replacement": "gemini-3.8-flash-tts / gemini-3.8-flash-lite-tts",
+      "notes": "官方表列最早可能停用日期，不代表当天已关闭。建议主动迁移。",
+      "sources": [
+        "https://ai.google.dev/gemini-api/docs/deprecations"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "gemini-2.5-flash-preview-tts",
+      "api": "Gemini Developer API · API Key",
+      "stage": "Preview",
+      "status": "deprecated",
+      "retirement_date": "2027-01-30",
+      "retirement_kind": "not_before",
+      "replacement": "gemini-3.8-flash-tts / gemini-3.8-flash-lite-tts",
+      "notes": "官方表列最早可能停用日期，不代表当天已关闭。建议主动迁移。",
+      "sources": [
+        "https://ai.google.dev/gemini-api/docs/deprecations"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "gemini-2.5-pro-preview-tts",
+      "api": "Gemini Developer API · API Key",
+      "stage": "Preview",
+      "status": "deprecated",
+      "retirement_date": "2027-01-30",
+      "retirement_kind": "not_before",
+      "replacement": "gemini-3.8-flash-tts / gemini-3.8-flash-lite-tts",
+      "notes": "官方表列最早可能停用日期，不代表当天已关闭。建议主动迁移。",
+      "sources": [
+        "https://ai.google.dev/gemini-api/docs/deprecations"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "gemini-3.1-flash-tts-preview",
+      "api": "Cloud TTS / Vertex · ADC",
+      "stage": "Preview",
+      "status": "deprecated",
+      "retirement_date": "2027-02-28",
+      "retirement_kind": "fixed",
+      "replacement": "gemini-3.8-flash-tts / gemini-3.8-flash-lite-tts",
+      "notes": "Cloud TTS 官方已公布退役日期。迁移 3.8 需要切换到 Gemini platform API。",
+      "sources": [
+        "https://docs.cloud.google.com/text-to-speech/docs/gemini-tts"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "gemini-2.5-flash-lite-preview-tts",
+      "api": "Cloud TTS / Vertex · ADC",
+      "stage": "Preview",
+      "status": "deprecated",
+      "retirement_date": "2027-01-28",
+      "retirement_kind": "fixed",
+      "replacement": "gemini-3.8-flash-tts / gemini-3.8-flash-lite-tts",
+      "notes": "Cloud TTS 官方已公布退役日期。迁移 3.8 需要切换到 Gemini platform API。",
+      "sources": [
+        "https://docs.cloud.google.com/text-to-speech/docs/gemini-tts"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "gemini-2.5-flash-tts",
+      "api": "Cloud TTS / Vertex · ADC",
+      "stage": "GA",
+      "status": "deprecated",
+      "retirement_date": "2027-06-15",
+      "retirement_kind": "fixed",
+      "replacement": "gemini-3.8-flash-tts / gemini-3.8-flash-lite-tts",
+      "notes": "Cloud TTS 官方已公布退役日期。迁移 3.8 需要切换到 Gemini platform API。",
+      "sources": [
+        "https://docs.cloud.google.com/text-to-speech/docs/gemini-tts"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "gemini-2.5-pro-tts",
+      "api": "Cloud TTS / Vertex · ADC",
+      "stage": "GA",
+      "status": "deprecated",
+      "retirement_date": "2027-06-15",
+      "retirement_kind": "fixed",
+      "replacement": "gemini-3.8-flash-tts / gemini-3.8-flash-lite-tts",
+      "notes": "Cloud TTS 官方已公布退役日期。迁移 3.8 需要切换到 Gemini platform API。",
+      "sources": [
+        "https://docs.cloud.google.com/text-to-speech/docs/gemini-tts"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "chirp3-hd",
+      "api": "Cloud Text-to-Speech · voice family",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "声音家族，不是单个版本。具体 locale、声音和附属功能的发布阶段应分别核对。",
+      "sources": [
+        "https://docs.cloud.google.com/text-to-speech/docs/list-voices-and-types"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "wavenet",
+      "api": "Cloud Text-to-Speech · voice family",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "声音家族，不是单个版本。具体 locale、声音和附属功能的发布阶段应分别核对。",
+      "sources": [
+        "https://docs.cloud.google.com/text-to-speech/docs/list-voices-and-types"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "neural2",
+      "api": "Cloud Text-to-Speech · voice family",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "声音家族，不是单个版本。具体 locale、声音和附属功能的发布阶段应分别核对。",
+      "sources": [
+        "https://docs.cloud.google.com/text-to-speech/docs/list-voices-and-types"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "standard",
+      "api": "Cloud Text-to-Speech · voice family",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "声音家族，不是单个版本。具体 locale、声音和附属功能的发布阶段应分别核对。",
+      "sources": [
+        "https://docs.cloud.google.com/text-to-speech/docs/list-voices-and-types"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "studio",
+      "api": "Cloud Text-to-Speech · voice family",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "声音家族，不是单个版本。具体 locale、声音和附属功能的发布阶段应分别核对。",
+      "sources": [
+        "https://docs.cloud.google.com/text-to-speech/docs/list-voices-and-types"
+      ],
+      "integrated": true
+    }
+  ],
+  "updates": [
+    "3.8 GA 的单人/双人、流式、结构化声音元数据已接入，保留现有实现。",
+    "修正 Developer API Preview 最早停用日期，并补齐 Cloud 3.1、2.5 Lite、Flash/Pro 的独立退役日期。",
+    "模型 GA 不代表 Voice Design / Remix / Replication 等附属功能 GA；账号和区域可用性需真实调用验证。"
+  ]
+}

@@ -92,6 +92,11 @@ async def invalid_request(request, exc):
     return JSONResponse({'detail': '输入格式或长度不正确，请检查文本、角色及分段设置。'}, status_code=422)
 
 
+@app.get('/models', include_in_schema=False)
+def model_lifecycle_page():
+    return FileResponse(ROOT / 'static' / 'model-lifecycle.html')
+
+
 @app.get('/')
 def home(): return FileResponse(ROOT / 'static' / 'index.html')
 
