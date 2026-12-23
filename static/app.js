@@ -2,7 +2,50 @@
 const GLOBAL = new Set(['guide-content','source-content','source-links','show-guide','show-readme','voice-rules','compare-providers','compare-models','compare-classic','compare-why-classic','compare-age','compare-fit','api-out-of-demo','workspaces']);
 let catalog, active='gemini', mode='single', busy=false, controller, audioContext, nextAudioTime=0, sources=[], pendingByte=null, voiceFilter='all';
 let objectUrl=null, savedConfig=null, requestSerial=0;
-const primed=new Set();
+const primed=new Set(), workspaceResults=new Map(), workspaceUrls=new Map(), testIds=new Map();
+let currentTask=null, requestedPage=null, lockedControls=[];
+function testId(id=active){if(!testIds.has(id))testIds.set(id,crypto.randomUUID());return testIds.get(id);}
+function beginTask(title){currentTask=window.DemoTasks?.start({workspace:active,testId:testId(),title:workspace(active).nav+' · '+title});}
+function newTest(){
+  if(busy)return;stopPlayback();
+  const id=active,old=document.getElementById('page-'+id);
+  old.querySelectorAll('audio').forEach(audio=>audio.pause());
+  if(workspaceUrls.has(id))URL.revokeObjectURL(workspaceUrls.get(id));
+  workspaceUrls.delete(id);workspaceResults.delete(id);testIds.delete(id);
+  try{sessionStorage.removeItem('demo-draft-'+id);}catch(_){}
+  old.outerHTML=workspaceHTML(workspace(id));primed.delete(id);
+  bindWorkspace(document.getElementById('page-'+id),workspace(id));page(id);
+  report('idle','已开始新测试。历史消息保留，本次结果为空。');
+}
+function saveDrafts(){
+  for(const id of primed){
+    const root=document.getElementById('page-'+id),fields={};
+    root?.querySelectorAll('input[data-id],select[data-id],textarea[data-id]').forEach(el=>{
+      if(['file','hidden'].includes(el.type))return;
+      fields[el.dataset.id]=el.type==='checkbox'?el.checked:el.value;
+    });
+    fields.__mode=root?.querySelector('[data-id="dialogue"]')?.classList.contains('selected')?'dialogue':'single';
+    try{sessionStorage.setItem('demo-draft-'+id,JSON.stringify(fields));}catch(_){}
+  }
+}
+function restoreDraft(id){
+  let draft;try{draft=JSON.parse(sessionStorage.getItem('demo-draft-'+id)||'null');}catch(_){}if(!draft)return;
+  const root=document.getElementById('page-'+id);if(draft.__mode)setMode(draft.__mode);
+  // Restore dependent selectors in order, before the remaining fields.
+  const preset=key=>{const el=root.querySelector(`[data-id="${key}"]`);if(el&&draft[key]!=null)el.value=draft[key];};
+  preset('provider');capabilities(true);preset('model');preset('language');capabilities();fillVoiceSelects(true);
+  for(const [key,value] of Object.entries(draft)){
+    const el=root.querySelector(`[data-id="${key}"]`);if(!el||['file','hidden'].includes(el.type))continue;
+    if(el.type==='checkbox')el.checked=!!value;else if(el.tagName!=='SELECT'||[...el.options].some(o=>o.value===value))el.value=value;
+  }
+}
+window.addEventListener('demo:open-task',event=>{
+  const task=event.detail;if(task.jobId)return;
+  page(task.workspace);
+  const note=document.getElementById('navigation-note');
+  if(note && testIds.get(task.workspace)!==task.testId){note.hidden=false;note.textContent='这是先前测试的消息。当前测试保持不变；普通结果未持久保存。';}
+});
+window.addEventListener('pagehide',saveDrafts);
 const $ = id => {
   if(GLOBAL.has(id)) return document.getElementById(id);
   const page=document.getElementById('page-'+active);
@@ -32,18 +75,19 @@ function config(){
   return r;
 }
 function report(state, summary, detail=''){
+  if(currentTask && state!=='idle')window.DemoTasks?.update(currentTask,{state,summary});
   const box=$('log-box'); if(!box) return;
-  box.className='log-box '+state;
-  $('log-state').textContent={idle:'待命',loading:'进行中',ok:'成功',error:'失败'}[state]||state;
+  box.className='log-box '+state;box.setAttribute('role','status');box.setAttribute('aria-live','polite');box.setAttribute('aria-busy',String(state==='loading'));
+  $('log-state').textContent={idle:'待命',loading:'进行中',ok:'已完成',error:'失败',stopped:'已停止接收'}[state]||state;
   $('log-summary').textContent=summary;
   $('log-spinner').hidden=state!=='loading';
   const pre=$('log-detail');
   if(detail){pre.hidden=false;pre.textContent=detail;}else{pre.hidden=true;pre.textContent='';}
-  if(state!=='idle') box.scrollIntoView({behavior:'smooth',block:'nearest'});
+  // Progress updates do not steal scroll position or keyboard focus.
 }
 function fail(error, fallback){
   const summary=error&&error.name==='AbortError'?'已停止接收与播放，已提交的请求仍可能计费。':((error&&error.message)||fallback||'操作失败');
-  report('error', summary, error&&error.detail||'');
+  report(error?.name==='AbortError'?'stopped':'error', summary, error&&error.detail||'');
 }
 function count(){const t=$('text'); if(!t||!$('count'))return; $('count').textContent=`${[...t.value].length} 字符 · ${new TextEncoder().encode(t.value).length} UTF-8 字节`;}
 function setMode(value){
@@ -95,7 +139,7 @@ function describeVoice(name){
     if(spec.age_note) hint.textContent+=' '+spec.age_note;
     return;
   }
-  let text=`当前主声音：${p.name} · ${p.gender_zh} · ${p.style_zh}${p.style_en?`（${p.style_en}）`:''}。请求里没有 gender 字段。`;
+  let text=`当前主声音：${p.name} · ${p.gender_zh} · ${p.style_zh}${p.style_en?`（${p.style_en}）`:''}。`;
   text+=p.age_hint?` ${p.age_hint}`:' 官方没有少年、壮年、老年档。';
   hint.textContent=text;
 }
@@ -255,11 +299,12 @@ function htmlTable(rows){
 function cellHtml(value){
   return String(value).split(/(https:\/\/[^\s]+)/).map((part,i)=>i%2?`<a href="${escapeHtml(part)}" target="_blank" rel="noopener noreferrer">${escapeHtml(part)}</a>`:escapeHtml(part).replace(/\n/g,'<br>')).join('');
 }
+function friendlyModel(label){return label.replace(/^gemini-/, '').replace(/-tts(?= ·|$)/,'').replace(/-flash-lite/,' Flash-Lite').replace(/-flash/,' Flash').replace(/-pro/,' Pro').replace(/-preview/g,' Preview');}
 function capabilities(reset=false){
   const spec=workspace(active);
   if(spec.family==='gemini'){
     const p=val('provider','vertex');
-    if(reset&&$('model')) options($('model'), (catalog.models[p]||[]).map(m=>[m,(catalog.model_labels[p]||{})[m]||m]));
+    if(reset&&$('model')) options($('model'), (catalog.models[p]||[]).map(m=>[m,friendlyModel((catalog.model_labels[p]||{})[m]||m)]));
     const modern=(catalog.modern_models||[]).includes(val('model'));
     if($('api')){$('api').disabled=p!=='gemini'||modern; if(p!=='gemini') $('api').value='generate'; else if(modern) $('api').value='interactions';}
     const model=val('model');
@@ -298,7 +343,7 @@ function bindTags(root, spec){
 function pageIntro(spec){
   const fit=(spec.fit||[]).map(item=>`<article class="fit-item"><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.body)}</p></article>`).join('');
   const surface=(spec.surface||[]).map(item=>`<li>${escapeHtml(item)}</li>`).join('');
-  return `<section class="card page-intro"><div class="fit-row">${fit}</div>${spec.coverage?`<p class="hint coverage">${escapeHtml(spec.coverage)}</p>`:''}${spec.age_note?`<p class="hint">${escapeHtml(spec.age_note)}</p>`:''}${surface?`<div class="surface"><small>本页可试的 API 能力</small><ul>${surface}</ul></div>`:''}</section>`;
+  return `<details class="card page-intro"><summary>展开本模型的能力与限制</summary><div class="fit-row">${fit}</div>${spec.coverage?`<p class="hint coverage">${escapeHtml(spec.coverage)}</p>`:''}${spec.age_note?`<p class="hint">${escapeHtml(spec.age_note)}</p>`:''}${surface?`<div class="surface"><small>本页可试的 API 能力</small><ul>${surface}</ul></div>`:''}</details>`;
 }
 function pageDocs(spec){
   const docs=spec.docs||[];
@@ -320,11 +365,11 @@ function workspaceHTML(spec){
   const advList=(spec.advantages||[]).map(item=>`<li>${item}</li>`).join('');
   const advBox=advList?`<ul class="advantage-list">${advList}</ul>`:'';
   const profileOpts=(catalog.audio_profiles||[]).map(([id,label])=>`<option value="${escapeHtml(id)}">${escapeHtml(label)}</option>`).join('');
-  const classicControls=classic?`<section class="card"><div class="card-heading"><h2><span class="step">02</span> 本页相对 Gemini 多出来的</h2><span class="muted">${spec.nav}</span></div>${advBox}<p class="hint">选这一页，是因为读法可以写成 SSML 契约。Gemini 提示词、音频标签、双人不会出现在这里。</p>${ok('ssml')?`<label class="check"><input data-id="ssml" type="checkbox"> 按 SSML 合成</label><p class="hint">${spec.model==='chirp3-hd'?'Chirp 没有 <lang>。外语片段用 <voice name="en-US-Chirp3-HD-同一短名"> 包住，不要写在全文后面。不能和流式同时开。':'标签包住要改读法的那段字。下拉框仍是默认声；<voice> 换人，<lang> 尽量同声换语（日文汉字不行）。'}</p>${tags}`:''}<label>语速（speaking_rate）<select data-id="pace">${pace}</select></label>${ok('pitch')?`<label>音高 pitch（半音，不是年龄档）<select data-id="pitch"><option value="0" selected>0 · 原声</option><option value="4">+4 · 更尖（不是童声档）</option><option value="8">+8 · 明显更高</option><option value="-4">-4 · 更沉（不是老年档）</option><option value="-8">-8 · 明显更低</option></select></label><p class="hint">AudioConfig.pitch。官方声音表没有年龄列。要换「听起来不同的人」请换 A/B/C/D，不要指望把同一把声提示成小孩。</p>`:''}${ok('audio_profile')?`<label>设备补偿 effectsProfileId<select data-id="effects_profile">${profileOpts}</select></label><p class="hint">针对耳机、听筒、电话、车载等扬声器做均衡。听起来会闷一点或亮一点，不是换说话人。</p><label>音量补偿 volumeGainDb<select data-id="volume_gain_db"><option value="0" selected>0 dB · 原音量</option><option value="3">+3 dB</option><option value="6">+6 dB</option><option value="-3">-3 dB</option><option value="-6">-6 dB</option></select></label><p class="hint">AudioConfig.volume_gain_db。过大容易削波。SSML &lt;prosody volume&gt; 仍可用。</p>`:''}${ok('chunk')?`<label class="check"><input data-id="chunk" type="checkbox"> 长文按段生成并拼接</label><label>每段上限<input data-id="chunk-bytes" type="number" min="300" max="3000" value="1800"></label>`:''}</section>`:'';
+  const classicControls=classic?`<details class="card"><summary>SSML 与高级音频控制</summary><div class="card-heading"><h2><span class="step">02</span> 精确读法与音频控制</h2><span class="muted">${spec.nav}</span></div>${advBox}<p class="hint">选这一页，是因为读法可以写成 SSML 契约。Gemini 提示词、音频标签、双人不会出现在这里。</p>${ok('ssml')?`<label class="check"><input data-id="ssml" type="checkbox"> 按 SSML 合成</label><p class="hint">${spec.model==='chirp3-hd'?'Chirp 没有 <lang>。外语片段用 <voice name="en-US-Chirp3-HD-同一短名"> 包住，不要写在全文后面。不能和流式同时开。':'标签包住要改读法的那段字。下拉框仍是默认声；<voice> 换人，<lang> 尽量同声换语（日文汉字不行）。'}</p>${tags}`:''}<label>语速（speaking_rate）<select data-id="pace">${pace}</select></label>${ok('pitch')?`<label>音高 pitch（半音，不是年龄档）<select data-id="pitch"><option value="0" selected>0 · 原声</option><option value="4">+4 · 更尖（不是童声档）</option><option value="8">+8 · 明显更高</option><option value="-4">-4 · 更沉（不是老年档）</option><option value="-8">-8 · 明显更低</option></select></label><p class="hint">AudioConfig.pitch。官方声音表没有年龄列。要换「听起来不同的人」请换 A/B/C/D，不要指望把同一把声提示成小孩。</p>`:''}${ok('audio_profile')?`<label>设备补偿 effectsProfileId<select data-id="effects_profile">${profileOpts}</select></label><p class="hint">针对耳机、听筒、电话、车载等扬声器做均衡。听起来会闷一点或亮一点，不是换说话人。</p><label>音量补偿 volumeGainDb<select data-id="volume_gain_db"><option value="0" selected>0 dB · 原音量</option><option value="3">+3 dB</option><option value="6">+6 dB</option><option value="-3">-3 dB</option><option value="-6">-6 dB</option></select></label><p class="hint">AudioConfig.volume_gain_db。过大容易削波。SSML &lt;prosody volume&gt; 仍可用。</p>`:''}${ok('chunk')?`<label class="check"><input data-id="chunk" type="checkbox"> 长文按段生成并拼接</label><label>每段上限<input data-id="chunk-bytes" type="number" min="300" max="3000" value="1800"></label>`:''}</details>`:'';
   const provider=classic?'':`<label>服务入口<select data-id="provider"><option value="vertex" selected>Agent Platform / Vertex · ADC 推荐</option><option value="cloud">Cloud TTS · Gemini 模型</option><option value="gemini">Gemini API · API Key</option></select></label><label>语音模型<select data-id="model"></select></label>`;
   const extras=classic?`<label>语言 / locale<select data-id="language"></select></label><p data-id="voice-count" class="hint">换语言后，声音下拉会列出该 locale 的官方全表。</p><label>下载格式<select data-id="format"><option value="wav">WAV</option><option value="mp3">MP3</option><option value="ogg">OGG Opus</option></select></label>${ok('stream')?`<label class="check stream-switch"><input data-id="stream" type="checkbox"> 边生成边播放 <span class="pill">流式</span></label>`:''}`:`<details><summary>连接与音频格式</summary><label>调用方式（3.8 随入口自动选择）<select data-id="api"><option value="generate">GenerateContent</option><option value="interactions">Interactions</option></select></label><label>语言代码<input data-id="language" list="languages-${spec.id}" placeholder="可留空">${langs}</label><label>下载格式<select data-id="format"><option value="wav">WAV</option><option value="mp3">MP3 · Cloud 非流式</option><option value="ogg">OGG · Cloud 非流式</option></select></label>${ok('structured')?`<label class="check"><input data-id="structured" type="checkbox"> Cloud Gemini 结构化双人（非流式）</label>`:''}</details>${ok('stream')?`<label class="check stream-switch"><input data-id="stream" type="checkbox"> 边生成边播放 <span class="pill">流式</span></label>`:''}`;
-  const voices=`<section class="card"><div class="card-heading"><h2><span class="step">03</span> 选择声音</h2><span class="pill">${classic&&spec.model!=='chirp3-hd'?'本页声库':'30 种预置'}</span></div><div class="segmented voice-filters"><button class="selected" type="button" data-voice-filter="all">全部</button><button type="button" data-voice-filter="female">女声</button><button type="button" data-voice-filter="male">男声</button></div><label>${classic?'默认声音（未标记的句子）':'主声音'}<select data-id="voice"></select></label><p data-id="voice-hint" class="hint"></p>${ok('dialogue')?`<div data-id="second-voice" hidden><div class="grid2"><label>角色 A<input data-id="speaker" value="Host"></label><label>角色 B<input data-id="speaker2" value="Guest"></label></div><label>角色 B 声音<select data-id="voice2"></select></label></div>`:''}${ok('dialogue')?`<p class="hint">女声/男声只改角色 A（主声音）。角色 B 始终显示全部声线，可一男一女。</p>`:''}<p class="hint">${classic?'这一页不会出现 Gemini 提示词或 [whispers] 标签。':'点女声/男声会切换主声音。女声要凶，先写成年女性再写情绪。'}</p><hr>${provider}${extras}<p data-id="capability" class="hint"></p><button class="primary" data-id="generate" type="button"><span class="spinner" aria-hidden="true"></span><span class="btn-text">▶ 生成语音</span></button><div class="button-row"><button class="secondary" data-id="preview" type="button">预览请求 · 不收费</button><button class="secondary" data-id="stop" type="button" disabled>停止</button></div><div data-id="log-box" class="log-box idle"><div class="log-head"><span data-id="log-spinner" class="spinner" hidden></span><strong>操作记录</strong><span data-id="log-state">待命</span></div><p data-id="log-summary">本页只提交 ${spec.nav} 的请求。</p><pre data-id="log-detail" hidden></pre></div></section>`;
-  return `<section class="engine-page" id="page-${spec.id}" ${spec.id==='gemini'?'':'hidden'}><div class="hero"><div><div class="eyebrow">${spec.eyebrow}</div><h1>${spec.title}</h1><p>${spec.lead}</p></div></div><div class="notice" data-id="connection">正在读取配置…</div>${classic?'':advBox}${pageIntro(spec)}<div class="workspace"><div class="editor-col"><section class="card"><div class="card-heading"><h2><span class="step">01</span> ${classic?'台词或 SSML':'写下你想说的'}</h2><span class="muted">${spec.nav}</span></div>${mode}<div class="sample-panel"><div class="sample-head"><strong>本页场景样例</strong><span class="muted">只导入 ${spec.nav}</span></div><div data-id="samples"></div><p data-id="sample-note" class="hint sample-note">样例不会跨页共用。</p></div><label>朗读台词</label><textarea data-id="text" rows="8" spellcheck="false"></textarea><div class="editor-footer"><span data-id="count">0 字符</span><label class="file-button">导入 .txt<input data-id="upload" type="file" accept=".txt,text/plain"></label></div>${ok('tags')?tags:''}${draft}</section>${style}${classicControls}</div><aside>${voices}</aside></div><section class="card output"><div class="card-heading"><h2>你的声音作品</h2><span data-id="status">等待第一段声音</span></div><div data-id="empty-output" class="empty"><span>▁ ▃ ▆ ▂ ▅ ▇ ▃ ▁</span><p>在 ${spec.nav} 页生成的音频只出现在这里。</p></div><div data-id="result" hidden><audio data-id="audio" controls></audio><div class="button-row"><a data-id="download" class="secondary" download="tts.wav">下载音频 ↓</a><button class="secondary" data-id="export" type="button">导出本次配置</button></div><p data-id="metrics" class="hint"></p></div><details data-id="preview-panel"><summary>请求预览</summary><p data-id="plan-info"></p><pre data-id="request-preview"></pre></details></section>${pageDocs(spec)}</section>`;
+  const voices=`<section class="card"><div class="card-heading"><h2><span class="step">03</span> 选择声音</h2><span class="pill">${classic&&spec.model!=='chirp3-hd'?'本页声库':'30 种预置'}</span></div><div class="segmented voice-filters"><button class="selected" type="button" data-voice-filter="all">全部</button><button type="button" data-voice-filter="female">女声</button><button type="button" data-voice-filter="male">男声</button></div><label>${classic?'默认声音（未标记的句子）':'主声音'}<select data-id="voice"></select></label><p data-id="voice-hint" class="hint"></p>${ok('dialogue')?`<div data-id="second-voice" hidden><div class="grid2"><label>角色 A<input data-id="speaker" value="Host"></label><label>角色 B<input data-id="speaker2" value="Guest"></label></div><label>角色 B 声音<select data-id="voice2"></select></label></div>`:''}${ok('dialogue')?`<p class="hint">女声/男声只改角色 A（主声音）。角色 B 始终显示全部声线，可一男一女。</p>`:''}<p class="hint">${classic?'这一页不会出现 Gemini 提示词或 [whispers] 标签。':'点女声/男声会切换主声音。女声要凶，先写成年女性再写情绪。'}</p><hr>${provider}${extras}<details class="model-detail"><summary>当前模型与接口的详细限制</summary><p data-id="capability" class="hint"></p></details><button class="primary" data-id="generate" type="button"><span class="spinner" aria-hidden="true"></span><span class="btn-text">▶ 生成语音</span></button><div class="button-row"><button class="secondary" data-id="preview" type="button">预览请求 · 不收费</button><button class="secondary" data-id="stop" type="button" disabled>停止接收</button></div><div data-id="log-box" class="log-box idle"><div class="log-head"><span data-id="log-spinner" class="spinner" hidden></span><strong>操作记录</strong><span data-id="log-state">待命</span></div><p data-id="log-summary">准备就绪。生成后会在这里显示进度，并同步到顶栏消息。</p><pre data-id="log-detail" hidden></pre></div></section>`;
+  return `<section class="engine-page" id="page-${spec.id}" ${spec.id==='gemini'?'':'hidden'}><div class="hero"><div><div class="eyebrow">${spec.eyebrow}</div><h1>${spec.title}</h1><p>${spec.lead}</p></div></div><div class="notice" data-id="connection">正在读取配置…</div>${classic?'':advBox}${pageIntro(spec)}<div class="workspace-actions"><p>本次测试独立于其他模型；普通结果仅在本页保留。</p><button class="secondary" data-id="new-test" type="button">＋ 新测试</button></div><div class="workspace"><div class="editor-col"><section class="card"><div class="card-heading"><h2><span class="step">01</span> ${classic?'台词或 SSML':'写下你想说的'}</h2><span class="muted">${spec.nav}</span></div>${mode}<details class="sample-panel"><summary>载入场景样例</summary><div class="sample-head"><strong>本页场景样例</strong><span class="muted">只导入 ${spec.nav}</span></div><div data-id="samples"></div><p data-id="sample-note" class="hint sample-note">样例不会跨页共用。</p></details><label>朗读台词</label><textarea data-id="text" rows="8" spellcheck="false"></textarea><div class="editor-footer"><span data-id="count">0 字符</span><label class="file-button">导入 .txt<input data-id="upload" type="file" accept=".txt,text/plain"></label></div>${ok('tags')?tags:''}${draft}</section>${style}${classicControls}</div><aside>${voices}</aside></div><section class="card output"><div class="card-heading"><h2>你的声音作品</h2><span data-id="status">等待第一段声音</span></div><div data-id="empty-output" class="empty"><span>▁ ▃ ▆ ▂ ▅ ▇ ▃ ▁</span><p>在 ${spec.nav} 页生成的音频只出现在这里。</p></div><div data-id="result" hidden><audio data-id="audio" controls></audio><div class="button-row"><a data-id="download" class="secondary" download="tts.wav">下载音频 ↓</a><button class="secondary" data-id="export" type="button">导出本次配置</button></div><p data-id="metrics" class="hint"></p></div><details data-id="preview-panel"><summary>请求预览</summary><p data-id="plan-info"></p><pre data-id="request-preview"></pre></details></section>${pageDocs(spec)}</section>`;
 }
 function bindWorkspace(root, spec){
   const click=(id, fn)=>{const el=root.querySelector(`[data-id="${id}"]`); if(el) el.onclick=fn;};
@@ -332,7 +377,8 @@ function bindWorkspace(root, spec){
   click('dialogue',()=>{setMode('dialogue');capabilities();});
   click('generate',generate); click('preview',preview); click('draft',draft);
   click('stop',()=>{controller?.abort();stopPlayback();});
-  click('export',()=>{if(!savedConfig)return; const u=URL.createObjectURL(new Blob([JSON.stringify(savedConfig,null,2)],{type:'application/json'})); const a=document.createElement('a'); a.href=u; a.download=`${spec.id}-config.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(u),1000);});
+  click('new-test',newTest);
+  click('export',()=>{const saved=workspaceResults.get(spec.id);if(!saved)return; const u=URL.createObjectURL(new Blob([JSON.stringify(saved,null,2)],{type:'application/json'})); const a=document.createElement('a'); a.href=u; a.download=`${spec.id}-config.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(u),1000);});
   const provider=root.querySelector('[data-id="provider"]'); if(provider) provider.onchange=()=>{capabilities(true);fillVoiceSelects(true);};
   ['model','stream','chunk','ssml','language'].forEach(id=>{const el=root.querySelector(`[data-id="${id}"]`); if(el) el.onchange=()=>{capabilities();fillVoiceSelects(id==='language');};});
   const voice=root.querySelector('[data-id="voice"]'); if(voice) voice.onchange=()=>{describeVoice(voice.value);checkStyleConflict();};
@@ -355,7 +401,19 @@ async function post(path,data,signal){
   }
   return response;
 }
-function setBusy(value){busy=value; ['generate','draft','preview','upload'].forEach(id=>{if($(id)) $(id).disabled=value;}); if($('stop')) $('stop').disabled=!value; if($('generate')) $('generate').classList.toggle('busy',value); document.querySelectorAll('.nav').forEach(button=>{button.disabled=value&&button.dataset.page!==active&&(catalog.workspaces||[]).some(spec=>spec.id===button.dataset.page);});}
+function setBusy(value){
+  if(value&&!lockedControls.length){
+    const root=document.getElementById('page-'+active);
+    root?.querySelectorAll?.('button,input,select,textarea').forEach(el=>{if(el.dataset.id!=='stop'){lockedControls.push([el,el.disabled]);el.disabled=true;}});
+  }else if(!value){for(const [el,disabled] of lockedControls)el.disabled=disabled;lockedControls=[];}
+  busy=value;
+  ['generate','draft','preview','upload','new-test'].forEach(id=>{if($(id))$(id).disabled=value;});
+  if($('stop'))$('stop').disabled=!value||!currentTask;
+  if($('generate'))$('generate').classList.toggle('busy',value&&!!currentTask);
+  document.querySelectorAll('.nav').forEach(button=>{button.disabled=value&&button.dataset.page!==active&&(catalog.workspaces||[]).some(spec=>spec.id===button.dataset.page);});
+  const note=document.getElementById('navigation-note');if(!value&&note)note.hidden=true;
+  if(!value)currentTask=null;
+}
 function stopPlayback(){sources.forEach(s=>{try{s.stop();}catch{}}); sources=[]; pendingByte=null; if(audioContext){audioContext.close().catch(()=>{}); audioContext=null;}}
 async function preparePlayback(){stopPlayback(); audioContext=new(window.AudioContext||window.webkitAudioContext)({sampleRate:24000}); await audioContext.resume(); nextAudioTime=audioContext.currentTime+.08;}
 function playPCM(bytes){
@@ -379,12 +437,12 @@ async function preview(){
   finally{setBusy(false);}
 }
 async function generate(){
-  if(busy) return; const r=config(); controller=new AbortController(); const serial=++requestSerial; setBusy(true); report('loading','正在连接并生成语音…'); if($('status')) $('status').textContent='检查输入并连接…'; if($('result')) $('result').hidden=true; if($('empty-output')) $('empty-output').hidden=false; if($('audio')) $('audio').pause(); const chunks=[]; let done=false;
+  if(busy) return;beginTask('生成语音'); const r=config(); controller=new AbortController(); const serial=++requestSerial; setBusy(true); report('loading','正在连接并生成语音…'); if($('status')) $('status').textContent='检查输入并连接…'; if($('audio')) $('audio').pause(); const chunks=[]; let done=false;
   try{
     if(r.stream) await preparePlayback(); else stopPlayback();
     const response=await post('/api/synthesize',r,controller.signal), reader=response.body.getReader(), decoder=new TextDecoder(); let pending='';
     function handle(line){
-      if(!line.trim()) return;
+      if(serial!==requestSerial||!line.trim()) return;
       let e; try{e=JSON.parse(line);}catch{const err=Error('服务器返回无法解析的数据。'); err.detail=line.slice(0,4000); throw err;}
       if(e.type==='error'){const err=Error(e.message||'生成失败'); err.detail=e.detail||''; throw err;}
       if(e.type==='start') report('loading',`已连接，共 ${e.segments} 段，正在生成…`,(e.warnings||[]).filter(w=>/男声|女声|传统|SSML/.test(w)).join('\n'));
@@ -393,15 +451,15 @@ async function generate(){
       if(e.type==='done'){
         if(!chunks.length) throw Error('没有收到音频。'); if(pendingByte!==null) throw Error('音频数据不完整，请重试。'); done=true;
         const blob=r.format==='wav'?waveBlob(chunks):new Blob(chunks,{type:r.format==='mp3'?'audio/mpeg':'audio/ogg'});
-        if(objectUrl) URL.revokeObjectURL(objectUrl); objectUrl=URL.createObjectURL(blob);
+        if(workspaceUrls.has(active))URL.revokeObjectURL(workspaceUrls.get(active));objectUrl=URL.createObjectURL(blob);workspaceUrls.set(active,objectUrl);
         if($('audio')) $('audio').src=objectUrl; if($('download')){$('download').href=objectUrl; $('download').download=`${active}-${Date.now()}.${r.format}`;}
-        savedConfig=Object.assign({page:active},r); if($('result')) $('result').hidden=false; if($('empty-output')) $('empty-output').hidden=true; if($('status')) $('status').textContent='生成完成 · 请试听核对';
+        savedConfig=Object.assign({page:active},r);workspaceResults.set(active,savedConfig); if($('result')) $('result').hidden=false; if($('empty-output')) $('empty-output').hidden=true; if($('status')) $('status').textContent='生成完成 · 请试听核对';
         const metrics=`首段音频 ${e.first_audio} 秒 · 总耗时 ${e.seconds} 秒${e.duration!==null?` · 音频时长 ${e.duration} 秒`:''} · ${(e.bytes/1024).toFixed(1)} KB。`;
         if($('metrics')) $('metrics').textContent=metrics; report('ok','生成成功。请试听并核对是否漏字。',metrics);
       }
     }
-    while(true){const {value,done:ended}=await reader.read(); if(ended) break; pending+=decoder.decode(value,{stream:true}); const lines=pending.split('\n'); pending=lines.pop(); for(const line of lines) handle(line);} pending+=decoder.decode(); if(pending.trim()) handle(pending); if(!done) throw Error('连接提前结束，没有收到完成标记。请重新生成。');
-  }catch(e){controller.abort(); stopPlayback(); if($('result')) $('result').hidden=true; if($('empty-output')) $('empty-output').hidden=false; if($('status')) $('status').textContent=e.name==='AbortError'?'已停止':'未完成'; fail(e,'生成失败');}
+    while(true){const {value,done:ended}=await reader.read(); if(ended) break; pending+=decoder.decode(value,{stream:true}); const lines=pending.split('\n'); pending=lines.pop(); for(const line of lines){handle(line);if(done)break;}if(done){await reader.cancel();break;}} pending+=decoder.decode(); if(!done&&pending.trim()) handle(pending); if(!done) throw Error('连接提前结束，没有收到完成标记。请重新生成。');
+  }catch(e){controller.abort(); stopPlayback(); if($('status')) $('status').textContent=(e.name==='AbortError'?'已停止':'本次未完成')+(workspaceResults.has(active)?' · 下方保留上次成功结果':''); fail(e,'生成失败');}
   finally{if(serial===requestSerial) setBusy(false);}
 }
 function applyDraft(result){
@@ -420,7 +478,7 @@ function applyDraft(result){
   count(); checkStyleConflict();
 }
 async function draft(){
-  if(busy||!$('topic')) return; setBusy(true); controller=new AbortController(); report('loading','文字模型正在起草台词和表演提示…');
+  if(busy||!$('topic')) return;beginTask('生成草稿'); setBusy(true); controller=new AbortController(); report('loading','文字模型正在起草台词和表演提示…');
   try{
     const result=await(await post('/api/draft',{
       topic:$('topic').value, model:val('text-model','gemini-3.8-flash'),
@@ -455,19 +513,25 @@ function renderMarkdown(src){
 }
 async function loadDoc(kind,target){const response=await fetch('/api/doc/'+kind); if(!response.ok) throw Error('文档加载失败'); const data=await response.json(); $(target).innerHTML=renderMarkdown(data.text); return data.text;}
 function page(name){
-  if(!catalog) return;
+  if(!catalog){requestedPage=name;const note=document.getElementById('navigation-note');if(note){note.hidden=false;note.textContent='正在加载模型信息，完成后将进入所选测试台…';}return;}
   const engines=(catalog.workspaces||[]).map(item=>item.id);
+  if(!engines.includes(name)&&!['overview','learn','sources'].includes(name))name='overview';
   const isEngine=engines.includes(name);
-  // The current request owns this workspace's UI. Docs remain accessible while it runs.
-  if(busy&&isEngine&&name!==active) return;
+  const loadingNote=document.getElementById('navigation-note');if(loadingNote&&!busy)loadingNote.hidden=true;
+  if((busy)&&isEngine&&name!==active){
+    const note=document.getElementById('navigation-note');if(note){note.hidden=false;note.textContent='当前请求仍占用连接。请返回运行中的测试，停止接收/录音或等待完成后切换模型；总览和文档仍可查看。';}return;
+  }
+  if(isEngine&&name!==active&&!busy){stopPlayback();document.getElementById('page-'+active)?.querySelectorAll?.('audio').forEach(audio=>audio.pause());}
+  const switcher=document.getElementById('workspace-nav');if(switcher)switcher.hidden=!isEngine;
   document.querySelectorAll('.engine-page').forEach(el=>el.hidden=el.id!=='page-'+name);
-  ['learn','sources'].forEach(id=>{const el=document.getElementById(id); if(el) el.hidden=name!==id;});
-  document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
+  ['overview','learn','sources'].forEach(id=>{const el=document.getElementById(id); if(el) el.hidden=name!==id;});
+  document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===name&&!b.dataset.scroll));
   if(isEngine){
     active=name;
     if(!primed.has(name)){
       primed.add(name); mode='single'; voiceFilter='all';
       capabilities(true); fillVoiceSelects(true); renderSamples();
+      restoreDraft(name);
       const notice=$('connection'); if(notice) notice.textContent=connectionText();
     }else{
       const root=document.getElementById('page-'+name);
@@ -475,6 +539,7 @@ function page(name){
       voiceFilter=root.querySelector('[data-voice-filter].selected')?.dataset.voiceFilter||'all';
     }
   }
+  if(typeof history!=='undefined' && location.hash!=='#'+name)history.pushState(null,'','#'+name);
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function connectionText(){
@@ -502,7 +567,7 @@ async function init(){
     $('compare-age').innerHTML=htmlTable(catalog.age_control);
     $('compare-fit').innerHTML=htmlTable(catalog.fit_guide);
     $('api-out-of-demo').innerHTML=htmlTable(catalog.api_out_of_demo);
-    page('gemini');
+    page(requestedPage||location.hash.slice(1)||'overview');
     try{await loadDoc('guide','guide-content');}catch(e){$('guide-content').textContent='学习指南加载失败：'+e.message;}
     try{
       const text=await loadDoc('sources','source-content'); const seen=new Set();
@@ -512,10 +577,11 @@ async function init(){
         const sub=document.createElement('small'); sub.textContent=new URL(match[2]).hostname; a.append(sub); $('source-links').append(a);
       }
     }catch(e){$('source-content').textContent='官方资料加载失败：'+e.message;}
-  }catch(e){fail(e,'初始化失败');}
+  }catch(e){const note=document.getElementById('navigation-note');if(note){note.hidden=false;note.textContent='初始化失败：'+e.message+'。请刷新重试。';}console.error('Demo initialization failed',e);fail(e,'初始化失败');}
 }
-document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>page(b.dataset.page));
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=event=>{event.preventDefault();page(b.dataset.page);if(b.dataset.scroll)document.getElementById(b.dataset.scroll)?.scrollIntoView({behavior:'smooth'});b.closest('details')?.removeAttribute('open');});
+window.addEventListener('popstate',()=>page(location.hash.slice(1)||'overview'));
 $('show-guide').onclick=()=>loadDoc('guide','guide-content').catch(e=>fail(e,'文档加载失败'));
 $('show-readme').onclick=()=>loadDoc('readme','guide-content').catch(e=>fail(e,'文档加载失败'));
-window.addEventListener('beforeunload',()=>{controller?.abort(); if(objectUrl) URL.revokeObjectURL(objectUrl);});
+window.addEventListener('pagehide',event=>{if(!event.persisted){controller?.abort();for(const url of workspaceUrls.values())URL.revokeObjectURL(url);}});
 init();
